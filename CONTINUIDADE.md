@@ -101,3 +101,9 @@ Editar campos → Salvar rascunho → Revisar e publicar. O rascunho não deve a
 - Novos cartões de expedições podem ser adicionados pelo painel; a página HTML de detalhes não é criada automaticamente.
 - Logomarca por caminho/URL: ainda não existe upload de arquivo pelo painel.
 - Banner da Patagônia informa 15 dias, enquanto o subtítulo inicial informa 16 dias. Essa divergência foi comunicada; confirmar a duração antes de uniformizar as peças.
+
+## Atualização de 18/12/2026 — Despesas offline
+
+Incluído aplicativo em `despesas/`, versão 18, migrado do ChatGPT Sites v17 por solicitação do proprietário. Destino https://trilhandoporai.com/despesas/, publicado pelo fluxo existente da main. Conferir deploy antes de declarar migração publicada. A documentação histórica de novembro acima foi preservada. O repositório foi consultado na main 3e2bf3f antes desta alteração; a pasta Windows não foi acessada ou sincronizada nesta sessão, que usa uma cópia temporária no ambiente Work.
+
+Arquivos do site principal, painel, Functions, Access e D1 preservados. O service worker do app atende somente /despesas/. Dados offline do endereço antigo não aparecem automaticamente no novo; exportar/importar backup, informar perfil e configurar novamente conexão /exec e chave. Verificar eventual restrição de origem do Apps Script para https://trilhandoporai.com. Nenhuma conexão, chave ou despesa pessoal foi enviada ao Git. Sincronização real e dados do aparelho aguardam validação pelo proprietário.

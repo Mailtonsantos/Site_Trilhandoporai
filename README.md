@@ -20,3 +20,10 @@ Pasta de trabalho atual: `C:\App\Site\Trilhando por Aí\Site_Trilhandoporai`.
 As alterações de arquivos são publicadas pelo GitHub → Cloudflare Pages. As configurações salvas pelo painel ficam no banco D1 do Cloudflare, separadas do Git. Consulte CONTINUIDADE.md antes de mover o projeto ou redefinir configurações.
 
 Site, /links e painel são partes deste único projeto e usam a mesma documentação de continuidade e histórico. O desenvolvimento está centralizado no chat “Site - Trilhando por aí (GitHub)”. A seção Links do painel já permite gerenciar quadros, dimensões dos botões e fundo móvel; a logomarca é compartilhada com Identidade e páginas.
+
+## Aplicativo de despesas
+
+Aplicativo offline da Patagônia: https://trilhandoporai.com/despesas/.
+Código estático em `despesas/`, importado da versão 17 do ChatGPT Sites e adaptado para esta subpasta (versão 18). A publicação usa o mesmo GitHub → Cloudflare Pages. Não requer build próprio, DNS novo, D1 ou alterações no painel.
+
+Ao mudar do endereço ChatGPT Sites, exportar e importar o backup no mesmo aparelho e configurar novamente endereço /exec e chave do Apps Script. Não compartilhar a chave nem gravá-la no Git. O backup contém lançamentos, mas não inclui a conexão nem o perfil. Validar sincronização no novo domínio; se o Apps Script restringir origens, autorizar https://trilhandoporai.com no receptor existente.

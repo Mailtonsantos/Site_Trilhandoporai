@@ -1,0 +1,49 @@
+import {allExpenses,settings,acknowledgeExpense,validateConnection,validateExpense,payloadForSync,mergeSheetExpenses,scheduleHistoricalConversions,reviseExpense} from './storage.js';
+export function checkAck(message,item){
+ return message?.type==='PATAGONIA_SYNC'&&message.token===item.token&&message.ok===true&&message.result?.id===(item.sourceId||'WEB-'+item.token)&&Number.isInteger(message.result.row)&&message.result.row>=4&&message.result.row<=202;
+}
+function exchange(item,connection,operation=''){
+ validateConnection(connection);
+ return new Promise((resolve,reject)=>{
+  const nonce=crypto.randomUUID(),frame=document.createElement('iframe'),form=document.createElement('form');
+  frame.name='sync-'+nonce;frame.hidden=true;frame.setAttribute('aria-hidden','true');
+  form.method='POST';form.action=connection.endpoint;form.target=frame.name;form.hidden=true;
+  for(const [name,value] of Object.entries({payload:JSON.stringify(operation?{token:item.token,operation}:payloadForSync(item)),apiKey:connection.apiKey,origin:location.origin,nonce})){
+   const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;form.append(input);
+  }
+  function cleanup(){clearTimeout(timeout);window.removeEventListener('message',receive);form.remove();frame.remove()}
+  function receive(event){
+   if(!/^https:\/\/(?:script\.google\.com|[a-z0-9-]+\.googleusercontent\.com)$/.test(event.origin))return;
+   const data=event.data;
+   if(data?.nonce!==nonce||data?.token!==item.token||data?.type!=='PATAGONIA_SYNC')return;
+   cleanup();
+   if(operation==='capabilities'&&data.ok&&data.result?.protocol>=2)resolve(data.result);
+   else if(operation==='list'&&data.ok&&data.result?.protocol>=3&&Array.isArray(data.result.expenses))resolve(data.result);
+   else if(!operation&&checkAck(data,item)&&(!(item.revision>0)||(data.result.protocol>=2&&data.result.revision===item.revision)))resolve(data.result);
+   else reject(new Error(data.error||'A planilha não confirmou este lançamento.'));
+  }
+  window.addEventListener('message',receive);
+  const timeout=setTimeout(()=>{cleanup();reject(new Error('Sem confirmação da planilha. O lançamento continua guardado e será reenviado com o mesmo identificador.'))},55000);
+  document.body.append(frame,form);form.submit();
+ });
+}
+export async function transport(item,connection){validateExpense(item);if(item.revision>0){try{const capability=await exchange(item,connection,'capabilities');if(item.conversionRequest==='current'&&capability.protocol<4||item.sourceId&&capability.protocol<3)throw new Error()}catch{throw new Error('Atualize o arquivo Código.gs e publique uma nova versão do Apps Script para sincronizar edições e exclusões. A alteração continua guardada.')}}return exchange(item,connection)}
+export async function downloadSheet(){const connection=await settings();if(!connection)throw new Error('Configure o endereço /exec e a chave em Conectar à planilha.');if(!navigator.onLine)throw new Error('Sem internet. Exibindo a última cópia guardada neste aparelho.');const request={token:crypto.randomUUID()};const capability=await exchange(request,connection,'capabilities');if(capability.protocol<3)throw new Error('Atualize o Código.gs com o pacote Histórico e publique Nova versão no Apps Script para consultar os lançamentos antigos.');const result=await exchange(request,connection,'list');const merged=await mergeSheetExpenses(result.expenses);if(capability.protocol>=4)await scheduleHistoricalConversions();return merged}
+// Não exclui despesas. Falha depois do envio continua pendente; mesmo UUID no reenvio.
+export async function syncQueue({getItems=allExpenses,getSettings=settings,patch,send=transport,onChange=()=>{}}={}){
+ const connection=await getSettings();if(!connection)return {notConfigured:true,sent:0,failed:0};validateConnection(connection);
+ const items=(await getItems()).filter(x=>x.status!=='synced').sort((a,b)=>a.createdAt-b.createdAt);
+ let sent=0,failed=0;
+ for(const item of items){
+  try{
+   const result=await send(item,connection);
+   if(result?.id!==(item.sourceId||'WEB-'+item.token)||!Number.isInteger(result.row)||result.row<4||result.row>202)throw new Error('Confirmação inválida; mantido no aparelho.');
+   if(item.revision>0&&(!(result.protocol>=2)||result.revision!==item.revision))throw new Error('O receptor não confirmou a revisão. Atualize o Apps Script.');
+   if(patch)await patch(item.token,{status:'synced',syncedAt:Date.now(),sheetRow:result.row,lastError:''});else await acknowledgeExpense(item,result);sent++;
+  }catch(error){if(patch)await patch(item.token,{status:'pending',lastError:String(error.message||error).slice(0,800)});else await acknowledgeExpense(item,null,error);failed++;await onChange();break}
+  await onChange();
+ }
+ return {sent,failed};
+}
+
+export async function requestCurrentConversion(item){if(!navigator.onLine)throw new Error('Sem internet. A última conversão foi mantida.');const connection=await settings();if(!connection)throw new Error('Configure a conexão com a planilha antes de atualizar a cotação.');const capability=await exchange({token:crypto.randomUUID()},connection,'capabilities');if(capability.protocol<4)throw new Error('Atualize Código.gs e appsscript.json e publique Nova versão do Apps Script para habilitar a conversão.');await reviseExpense(item,{conversionRequest:'current'})}

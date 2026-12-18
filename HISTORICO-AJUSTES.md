@@ -176,3 +176,12 @@ Alterações posteriores pelo painel devem ser consultadas no D1; elas não apar
 - Verificação Cloudflare Pages do commit: completed/success. CONTINUIDADE.md no domínio comparado e idêntico ao conteúdo enviado.
 - Página inicial e /links responderam HTTP 200; /links mantém links-painel.js. /painel redirecionou para login do Cloudflare Access. Nenhuma sessão privada ou configuração D1 foi alterada.
 - Confirmação registrada após a publicação em CONTINUIDADE.md e HISTORICO-AJUSTES.md; em seguida, o proprietário solicitou incluir esses registros no Git. O resultado de cada envio pode ser conferido no histórico remoto e nas verificações do Cloudflare Pages, sem exigir um novo commit apenas para registrar o próprio envio.
+
+## 18/12/2026 — Migração do aplicativo de despesas
+
+- Acesso GitHub autorizado pelo proprietário; repositórios da conta conferidos, sem aplicativo de despesas separado.
+- Aplicativo importado do ChatGPT Sites versão 17 (commit 8a7b51978d8a7dc94ef60afce6ac1305de3e2baa) para `despesas/`, versão 18, no projeto existente. Destino: https://trilhandoporai.com/despesas/.
+- Mantidos cadastro, edição, status Comprado/Reservar/Reservado, IndexedDB, backup, histórico, conversão e sincronização via Apps Script. Nenhum dado de usuário, perfil, conexão ou chave incluído no Git.
+- URLs e manifesto relativos à subpasta; service worker limitado a /despesas/ e cache com prefixo próprio, preservando site, painel, contador, Functions e D1.
+- Verificação de sintaxe e referências dos arquivos estáticos concluída. Publicação autorizada nesta conversa via main → Cloudflare Pages; conferir resultado do deploy e domínio após envio. Sincronização real depende da conexão do usuário e não foi testada com sua planilha.
+- Migração de dados requer exportação no endereço antigo e importação no novo; perfil e conexão devem ser configurados novamente. Endereço antigo mantido como origem do backup; não há redirecionamento automático.
