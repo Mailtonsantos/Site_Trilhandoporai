@@ -107,3 +107,8 @@ Editar campos → Salvar rascunho → Revisar e publicar. O rascunho não deve a
 Incluído aplicativo em `despesas/`, versão 18, migrado do ChatGPT Sites v17 por solicitação do proprietário. Destino https://trilhandoporai.com/despesas/, publicado pelo fluxo existente da main. Conferir deploy antes de declarar migração publicada. A documentação histórica de novembro acima foi preservada. O repositório foi consultado na main 3e2bf3f antes desta alteração; a pasta Windows não foi acessada ou sincronizada nesta sessão, que usa uma cópia temporária no ambiente Work.
 
 Arquivos do site principal, painel, Functions, Access e D1 preservados. O service worker do app atende somente /despesas/. Dados offline do endereço antigo não aparecem automaticamente no novo; exportar/importar backup, informar perfil e configurar novamente conexão /exec e chave. Verificar eventual restrição de origem do Apps Script para https://trilhandoporai.com. Nenhuma conexão, chave ou despesa pessoal foi enviada ao Git. Sincronização real e dados do aparelho aguardam validação pelo proprietário.
+
+
+### Publicação conferida em 18/12/2026
+
+Commit funcional `127c13434588992dc22b6d0d316ee30b66215855` enviado à main. A verificação Cloudflare Pages terminou em completed/success (Deployed successfully). No navegador, https://trilhandoporai.com/despesas/ abriu a versão 18, a consulta de lançamentos funcionou e apareceu “Pronto para abrir offline”. Sincronização com a planilha não executada por depender das configurações do aparelho. Registros antigos e serviço anterior preservados.

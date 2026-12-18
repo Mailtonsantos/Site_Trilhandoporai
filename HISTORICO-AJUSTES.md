@@ -185,3 +185,8 @@ Alterações posteriores pelo painel devem ser consultadas no D1; elas não apar
 - URLs e manifesto relativos à subpasta; service worker limitado a /despesas/ e cache com prefixo próprio, preservando site, painel, contador, Functions e D1.
 - Verificação de sintaxe e referências dos arquivos estáticos concluída. Publicação autorizada nesta conversa via main → Cloudflare Pages; conferir resultado do deploy e domínio após envio. Sincronização real depende da conexão do usuário e não foi testada com sua planilha.
 - Migração de dados requer exportação no endereço antigo e importação no novo; perfil e conexão devem ser configurados novamente. Endereço antigo mantido como origem do backup; não há redirecionamento automático.
+
+
+### Publicação conferida em 18/12/2026
+
+Commit funcional `127c13434588992dc22b6d0d316ee30b66215855` enviado à main. A verificação Cloudflare Pages terminou em completed/success (Deployed successfully). No navegador, https://trilhandoporai.com/despesas/ abriu a versão 18, a consulta de lançamentos funcionou e apareceu “Pronto para abrir offline”. Sincronização com a planilha não executada por depender das configurações do aparelho. Registros antigos e serviço anterior preservados.
