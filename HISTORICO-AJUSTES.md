@@ -199,3 +199,12 @@ Commit funcional `127c13434588992dc22b6d0d316ee30b66215855` enviado à main. A v
 - Resumo informa nome do primeiro lançamento que interrompeu a fila e seu erro, mantendo o mesmo ID e todos os dados locais. Não pula conflitos nem marca sucesso sem confirmação.
 - Cache atualizado para v19. Origem Google, nonce e token continuam obrigatórios; nenhuma chave ou dado real incluído no Git. Não alterados Apps Script, D1, painel ou contador.
 - Testes com receptor simulado: diagnóstico somente leitura, falha offline, chave inválida propagada, fila preservada após erro e motivo associado ao registro. Sintaxe JavaScript validada. Implantação pelo fluxo GitHub → Cloudflare; registrar resultado remoto após envio. Sincronização real ainda depende do diagnóstico no aparelho do usuário.
+
+## 21/12/2026 — Descarte local de pendência sem registro na planilha (v20)
+
+- O teste do proprietário confirmou conexão/leitura de 15 registros. A fila identificou “Outro” com Lançamento original não encontrado; o proprietário informou provável exclusão manual e autorizou descartá-lo.
+- Adicionado botão Descartar pendência somente quando o receptor já informou Lançamento original não encontrado. A ação exige escolha no cartão e não executa nenhuma escrita/remontagem de linha no Google Sheets.
+- O registro fica arquivado no próprio IndexedDB (deleted, discardedLocally e status discarded), disponível em Excluídos e no backup. A fila não o envia, e o descarte é preservado na exportação/importação de backup. Nenhum lançamento real ou chave foi incluído no código.
+- Descarte conferido transacionalmente contra o snapshot e erro atual; recusa mudanças concorrentes. O botão usa o mesmo lock da sincronização. Revisão/ACK tardio não reativam o registro. Demais pendências continuam pelo fluxo normal após o descarte.
+- Verificados sintaxe e testes simulados de elegibilidade, retenção dos dados/ID, conflito concorrente, backup, bloqueio de edição/ACK do descarte e continuidade da fila. Apps Script, fórmulas, painel, contador e D1 preservados.
+- Publicação pelo fluxo existente main → Cloudflare. O descarte da cópia no aparelho do proprietário depende do clique no cartão “Outro”; não foi executado remotamente nesta etapa.

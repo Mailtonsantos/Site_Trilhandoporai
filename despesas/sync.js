@@ -33,7 +33,7 @@ export async function downloadSheet(){const connection=await settings();if(!conn
 // Não exclui despesas. Falha depois do envio continua pendente; mesmo UUID no reenvio.
 export async function syncQueue({getItems=allExpenses,getSettings=settings,patch,send=transport,onChange=()=>{}}={}){
  const connection=await getSettings();if(!connection)return {notConfigured:true,sent:0,failed:0};validateConnection(connection);
- const items=(await getItems()).filter(x=>x.status!=='synced').sort((a,b)=>a.createdAt-b.createdAt);
+ const items=(await getItems()).filter(x=>!x.discardedLocally&&x.status!=='synced').sort((a,b)=>a.createdAt-b.createdAt);
  let sent=0,failed=0,failure=null;
  for(const item of items){
   try{

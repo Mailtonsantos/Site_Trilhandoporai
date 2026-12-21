@@ -51,7 +51,7 @@ export function validateExpense(p){
 // Compatível com o receptor Apps Script já fornecido: autoria vai em W,
 // sem acrescentar colunas ou preencher o campo de quem pagou.
 export function mutationFields(item){const revision=item.revision??0,baseRevision=item.baseRevision??0;if(!Number.isSafeInteger(revision)||revision<0||!Number.isSafeInteger(baseRevision)||baseRevision<0||baseRevision>revision)throw new Error('Revisão inválida.');if(item.sourceId!==undefined&&!/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(item.sourceId))throw new Error('ID de origem inválido.');if(item.sourceFingerprint!==undefined&&!/^[a-f0-9]{64}$/.test(item.sourceFingerprint))throw new Error('Conferência da origem inválida.');if(item.conversionRequest!==undefined&&!['','current'].includes(item.conversionRequest))throw new Error('Pedido de conversão inválido.');return {revision,baseRevision,deleted:item.deleted===true,conversionRequest:item.conversionRequest||'',...(item.sourceId?{sourceId:item.sourceId}:{}),...(item.sourceFingerprint?{sourceFingerprint:item.sourceFingerprint}:{})}}
-export function payloadForSync(item){const p=validateExpense(item);return {...p,...mutationFields(item),notes:p.notes+(p.bookingStatus?(p.notes?'\n\n':'')+'Status da compra ou reserva: '+p.bookingStatus:'')+(p.author?(p.notes?'\n\n':'')+`Registrado por: ${p.author.name} <${p.author.email}> (identificação informada)`:'')}}
+export function payloadForSync(item){if(item.discardedLocally)throw new Error('Registro descartado neste aparelho não pode ser enviado.');const p=validateExpense(item);return {...p,...mutationFields(item),notes:p.notes+(p.bookingStatus?(p.notes?'\n\n':'')+'Status da compra ou reserva: '+p.bookingStatus:'')+(p.author?(p.notes?'\n\n':'')+`Registrado por: ${p.author.name} <${p.author.email}> (identificação informada)`:'')}}
 export function validateConnection(p){
  if(!p||!/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(p.endpoint))throw new Error('Informe o endereço /exec do Apps Script.');
  if(typeof p.apiKey!=='string'||p.apiKey.length<32||p.apiKey.length>200)throw new Error('A chave precisa ter entre 32 e 200 caracteres.');
@@ -59,7 +59,7 @@ export function validateConnection(p){
 }
 export function payloadKey(p){return JSON.stringify({...validateExpense(p),...mutationFields(p)})}
 export function importExpenses(items){
- const clean=items.map(item=>({...validateExpense(item),...mutationFields(item),...conversionCache(item),createdAt:Number.isFinite(item.createdAt)?item.createdAt:Date.now(),status:'pending',lastError:''}));
+ const clean=items.map(item=>({...validateExpense(item),...mutationFields(item),...conversionCache(item),createdAt:Number.isFinite(item.createdAt)?item.createdAt:Date.now(),status:'pending',lastError:'',...localDiscardFields(item)}));
  return transaction('expenses','readwrite',store=>{
   for(const item of clean){const request=store.get(item.token);request.onsuccess=()=>{
    const existing=request.result;
@@ -71,8 +71,8 @@ export function importExpenses(items){
 export function updateExpense(token,change){return transaction('expenses','readwrite',store=>{
  const request=store.get(token);request.onsuccess=()=>{if(!request.result){store.transaction.abort();return}store.put({...request.result,...change})};
 })}
-export function reviseExpense(snapshot,fields,deleted=false){return transaction('expenses','readwrite',store=>{const req=store.get(snapshot.token);req.onsuccess=()=>{const old=req.result;if(!old||payloadKey(old)!==payloadKey(snapshot)){store.transaction.abort();return}const clean=validateExpense({...old,...fields,token:old.token,author:old.author});const financial=['amount','currency','date'].some(k=>clean[k]!==old[k]);store.put({...old,...clean,...(financial?{conversion:null,conversionError:''}:{}),conversionRequest:fields.conversionRequest==='current'?'current':'',deleted,revision:(old.revision??0)+1,baseRevision:old.baseRevision??0,status:'pending',lastError:'',updatedAt:Date.now()})}})}
-export function acknowledgeExpense(snapshot,result,error){return transaction('expenses','readwrite',store=>{const req=store.get(snapshot.token);req.onsuccess=()=>{const current=req.result;if(!current)return;const same=(current.revision??0)===(snapshot.revision??0);if(error){if(same)store.put({...current,status:'pending',lastError:String(error.message||error).slice(0,800)});return}store.put({...current,baseRevision:result.revision??0,...(result.fingerprint?{sourceFingerprint:result.fingerprint}:{}),sheetRow:result.row,...(same?{status:'synced',syncedAt:Date.now(),lastError:'',...conversionCache(result)}:{status:'pending'})})}})}
+export function reviseExpense(snapshot,fields,deleted=false){return transaction('expenses','readwrite',store=>{const req=store.get(snapshot.token);req.onsuccess=()=>{const old=req.result;if(!old||old.discardedLocally||payloadKey(old)!==payloadKey(snapshot)){store.transaction.abort();return}const clean=validateExpense({...old,...fields,token:old.token,author:old.author});const financial=['amount','currency','date'].some(k=>clean[k]!==old[k]);store.put({...old,...clean,...(financial?{conversion:null,conversionError:''}:{}),conversionRequest:fields.conversionRequest==='current'?'current':'',deleted,revision:(old.revision??0)+1,baseRevision:old.baseRevision??0,status:'pending',lastError:'',updatedAt:Date.now()})}})}
+export function acknowledgeExpense(snapshot,result,error){return transaction('expenses','readwrite',store=>{const req=store.get(snapshot.token);req.onsuccess=()=>{const current=req.result;if(!current||current.discardedLocally)return;const same=(current.revision??0)===(snapshot.revision??0);if(error){if(same)store.put({...current,status:'pending',lastError:String(error.message||error).slice(0,800)});return}store.put({...current,baseRevision:result.revision??0,...(result.fingerprint?{sourceFingerprint:result.fingerprint}:{}),sheetRow:result.row,...(same?{status:'synced',syncedAt:Date.now(),lastError:'',...conversionCache(result)}:{status:'pending'})})}})}
 export async function mergeSheetExpenses(items){
  if(!Array.isArray(items)||items.length>199)throw new Error('Histórico inválido.');
  const valid=[],readOnly=[],seen=new Set();
@@ -83,3 +83,16 @@ export async function mergeSheetExpenses(items){
 
 export function conversionCache(item){const c=item.conversion;if(c===undefined)return {};if(c===null)return {conversion:null,conversionError:String(item.conversionError||'').slice(0,300)};if(!c||!Number.isFinite(c.total)||c.total<0||c.total>1e15||c.rate!==null&&(!Number.isFinite(c.rate)||c.rate<=0)||c.date!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(c.date)||!['BRL','manual','historical','current'].includes(c.mode))throw new Error('Conversão inválida no histórico.');return {conversion:{total:c.total,rate:c.rate,date:c.date,mode:c.mode,source:String(c.source||'').slice(0,80),requestedDate:c.requestedDate||null},conversionError:String(item.conversionError||'').slice(0,300)}}
 export async function scheduleHistoricalConversions(){const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');for(const item of await allExpenses())if(item.status==='synced'&&!item.deleted&&item.currency!=='BRL'&&!item.conversion&&item.date<=today)await reviseExpense(item,{})}
+
+export function canDiscardMissing(item){return !!item&&!item.discardedLocally&&item.status==='pending'&&String(item.lastError||'').includes('Lançamento original não encontrado.')}
+export function localDiscardFields(item){return item.discardedLocally===true?{discardedLocally:true,deleted:true,status:'discarded',discardedAt:Number.isFinite(item.discardedAt)?item.discardedAt:Date.now()}:{}}
+export function discardMissingExpense(snapshot){
+ return transaction('expenses','readwrite',store=>{
+  const request=store.get(snapshot.token);
+  request.onsuccess=()=>{
+   const old=request.result;
+   if(!canDiscardMissing(old)||payloadKey(old)!==payloadKey(snapshot)){store.transaction.abort();return}
+   store.put({...old,discardedLocally:true,deleted:true,status:'discarded',discardedAt:Date.now(),updatedAt:Date.now()});
+  };
+ });
+}
