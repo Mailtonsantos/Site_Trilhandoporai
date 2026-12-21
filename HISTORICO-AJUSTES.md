@@ -190,3 +190,12 @@ Alterações posteriores pelo painel devem ser consultadas no D1; elas não apar
 ### Publicação conferida em 18/12/2026
 
 Commit funcional `127c13434588992dc22b6d0d316ee30b66215855` enviado à main. A verificação Cloudflare Pages terminou em completed/success (Deployed successfully). No navegador, https://trilhandoporai.com/despesas/ abriu a versão 18, a consulta de lançamentos funcionou e apareceu “Pronto para abrir offline”. Sincronização com a planilha não executada por depender das configurações do aparelho. Registros antigos e serviço anterior preservados.
+
+## 21/12/2026 — Diagnóstico de sincronização em /despesas (v19)
+
+- Proprietário relatou consulta sem confirmação e 13 pendências / 1 sincronizado. O acesso público ao doGet foi confirmado em 18/12, mas não comprova processamento dos POSTs de leitura/gravação. Causa remanescente ainda não confirmada.
+- Adicionado Testar conexão em Conectar à planilha: duas consultas autenticadas (capabilities e list), sem gravação, importação, revisão, conversão ou alteração da fila. Usa os campos visíveis; não grava a conexão automaticamente.
+- Falhas mantêm a mensagem original do receptor. Eliminado aviso enganoso que atribuía qualquer falha de capabilities à versão do Apps Script. Timeout identifica teste, consulta ou envio e mostra a origem real do aplicativo para conferir APP_ORIGIN.
+- Resumo informa nome do primeiro lançamento que interrompeu a fila e seu erro, mantendo o mesmo ID e todos os dados locais. Não pula conflitos nem marca sucesso sem confirmação.
+- Cache atualizado para v19. Origem Google, nonce e token continuam obrigatórios; nenhuma chave ou dado real incluído no Git. Não alterados Apps Script, D1, painel ou contador.
+- Testes com receptor simulado: diagnóstico somente leitura, falha offline, chave inválida propagada, fila preservada após erro e motivo associado ao registro. Sintaxe JavaScript validada. Implantação pelo fluxo GitHub → Cloudflare; registrar resultado remoto após envio. Sincronização real ainda depende do diagnóstico no aparelho do usuário.

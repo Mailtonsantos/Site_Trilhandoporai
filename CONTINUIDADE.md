@@ -112,3 +112,9 @@ Arquivos do site principal, painel, Functions, Access e D1 preservados. O servic
 ### Publicação conferida em 18/12/2026
 
 Commit funcional `127c13434588992dc22b6d0d316ee30b66215855` enviado à main. A verificação Cloudflare Pages terminou em completed/success (Deployed successfully). No navegador, https://trilhandoporai.com/despesas/ abriu a versão 18, a consulta de lançamentos funcionou e apareceu “Pronto para abrir offline”. Sincronização com a planilha não executada por depender das configurações do aparelho. Registros antigos e serviço anterior preservados.
+
+## 21/12/2026 — Pendência de sincronização e diagnóstico v19
+
+O app ganhou Testar conexão em Conectar à planilha. O teste apenas consulta capabilities e list com os campos atuais, sem criar/alterar despesas e sem importar o resultado; requer salvar separadamente caso se alterem os campos de conexão. Erros de envio agora mostram o lançamento que interrompeu a fila. Erros do receptor são preservados e timeout identifica a operação e a origem real do app.
+
+Validado com simulações e verificação de sintaxe. A causa da falha real ainda está pendente; não declarar sincronização resolvida apenas porque doGet abre sem login. Próximo passo: executar Testar conexão no aparelho com a conexão do grupo e analisar o resultado. Não apagar armazenamento, alterar IDs, ignorar conflitos ou recriar lançamentos. Código do Apps Script fornecido pelo usuário foi apenas lido; não modificado na conta Google. Publicação solicitada pelo fluxo existente desta correção; conferir check do Cloudflare para a versão enviada.

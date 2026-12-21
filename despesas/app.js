@@ -1,8 +1,8 @@
 import {renderTotals} from './totals.js';
 import {setupReview} from './review.js';
 import {addExpense,allExpenses,writeSetting,readSetting,validateExpense,validateConnection,importExpenses,validateProfile} from './storage.js';
-import {syncQueue} from './sync.js';
-const $=id=>document.getElementById(id),form=$('expenseForm'),fields=['description','amount','date','notes','bookingStatus'];let syncing=false,saving=false,draftTimer,draftWrites=Promise.resolve(),available=false,swReady=false;
+import {syncQueue,diagnoseConnection} from './sync.js';
+const $=id=>document.getElementById(id),form=$('expenseForm'),fields=['description','amount','date','notes','bookingStatus'];let diagnosing=false,syncing=false,saving=false,draftTimer,draftWrites=Promise.resolve(),available=false,swReady=false;
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 let profile=null;
 function showIdentity(edit=false){$('identityGate').hidden=!!profile&&!edit;$('identityCard').hidden=!profile||edit;form.hidden=!profile||edit;if(profile){$('identityLabel').textContent=`${profile.name} · ${profile.email}`;$('personName').value=profile.name;$('personEmail').value=profile.email}}
@@ -41,7 +41,7 @@ form.addEventListener('submit',async event=>{
 });
 function connection(){ const mode=navigator.onLine?'Online':'Offline'; $('modeLabel').textContent=mode; document.title='Patagônia 2027 · '+mode; $('connection').textContent=navigator.onLine?'Online · envio sujeito à confirmação':'Offline · guardando no celular'}
 async function synchronize(){
- if(syncing||!available)return;
+ if(diagnosing||syncing||!available)return;
  if(!navigator.onLine){message('syncNotice','Sem internet. Os lançamentos continuam guardados neste celular.');return}
  syncing=true;$('sync').disabled=true;message('syncNotice','Conferindo e enviando pendências…');
  try{
@@ -49,12 +49,26 @@ async function synchronize(){
   const result=navigator.locks?await navigator.locks.request('patagonia-sync',{ifAvailable:true},lock=>lock?run():null):await run();
   if(!result)message('syncNotice','Outra aba está sincronizando.');
   else if(result.notConfigured)message('syncNotice','Despesas guardadas. Configure a conexão com a planilha para sincronizar.');
-  else if(result.failed)message('syncNotice','Há lançamentos ainda pendentes. Eles continuam guardados; veja o motivo na lista.',true);
+  else if(result.failed)message('syncNotice','Envio interrompido em “'+(result.failure?.description||'lançamento')+'”: '+(result.failure?.message||'Confira o motivo na lista.')+' Os demais lançamentos continuam guardados.',true);
   else message('syncNotice',result.sent?`✓ ${result.sent} lançamento(s) confirmado(s) pela planilha.`:'Nenhuma pendência para enviar.');
  }catch(error){message('syncNotice','Não foi possível sincronizar. As cópias locais foram mantidas. '+error.message,true)}
  finally{syncing=false;$('sync').disabled=false}
 }
 $('sync').addEventListener('click',synchronize);
+$('testConnection').addEventListener('click',async()=>{
+ if(diagnosing)return;
+ if(syncing){message('connectionTestNotice','Aguarde o envio atual terminar e tente o teste novamente.',true);return}
+ diagnosing=true;$('testConnection').disabled=true;$('sync').disabled=true;
+ const update=text=>message('connectionTestNotice',text);
+ try{
+  const config=validateConnection({endpoint:$('endpoint').value.trim(),apiKey:$('apiKey').value.trim()});
+  const run=()=>diagnoseConnection(config,update);
+  const result=navigator.locks?await navigator.locks.request('patagonia-sync',{ifAvailable:true},lock=>lock?run():null):await run();
+  if(!result)throw new Error('Outra aba está usando a conexão. Aguarde e tente novamente.');
+  update('✓ Conexão e consulta confirmadas. '+result.count+' lançamento(s) encontrado(s) na planilha. Nenhuma despesa foi criada ou alterada. O teste usou os campos acima; salve a conexão se os modificou.');
+ }catch(error){message('connectionTestNotice',String(error.message||error)+' Nenhum lançamento foi enviado pelo teste.',true)}
+ finally{diagnosing=false;$('testConnection').disabled=false;$('sync').disabled=false}
+});
 $('generateKey').addEventListener('click',()=>{if($('apiKey').value){message('syncNotice','Já existe uma chave preenchida. Use a mesma chave configurada no Apps Script.',true);return}$('apiKey').value=(crypto.randomUUID()+crypto.randomUUID()).replace(/-/g,'');$('apiKey').type='text';$('showKey').textContent='Ocultar chave';message('syncNotice','Copie a chave gerada para SYNC_KEY nas propriedades do Apps Script. Depois salve a conexão neste aparelho.')});
 $('showKey').addEventListener('click',()=>{const show=$('apiKey').type==='password';$('apiKey').type=show?'text':'password';$('showKey').textContent=show?'Ocultar chave':'Mostrar chave'});
 window.addEventListener('online',()=>{connection();void synchronize()});window.addEventListener('offline',connection);

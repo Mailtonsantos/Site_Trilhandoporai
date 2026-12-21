@@ -27,3 +27,5 @@ Aplicativo offline da Patagônia: https://trilhandoporai.com/despesas/.
 Código estático em `despesas/`, importado da versão 17 do ChatGPT Sites e adaptado para esta subpasta (versão 18). A publicação usa o mesmo GitHub → Cloudflare Pages. Não requer build próprio, DNS novo, D1 ou alterações no painel.
 
 Ao mudar do endereço ChatGPT Sites, exportar e importar o backup no mesmo aparelho e configurar novamente endereço /exec e chave do Apps Script. Não compartilhar a chave nem gravá-la no Git. O backup contém lançamentos, mas não inclui a conexão nem o perfil. Validar sincronização no novo domínio; se o Apps Script restringir origens, autorizar https://trilhandoporai.com no receptor existente.
+
+Na versão 19, use **Conectar à planilha → Testar conexão** para verificar receptor e leitura do histórico sem gravar despesas. O teste usa os campos preenchidos e não salva a conexão. Os erros de envio identificam o lançamento que interrompeu a fila. Consultas sem resposta não comprovam falha na gravação nem perda de dados.

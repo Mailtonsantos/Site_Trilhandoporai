@@ -3,6 +3,7 @@ export function checkAck(message,item){
  return message?.type==='PATAGONIA_SYNC'&&message.token===item.token&&message.ok===true&&message.result?.id===(item.sourceId||'WEB-'+item.token)&&Number.isInteger(message.result.row)&&message.result.row>=4&&message.result.row<=202;
 }
 function exchange(item,connection,operation=''){
+ const step=operation==='capabilities'?'Teste do receptor':operation==='list'?'Consulta do histórico':'Envio do lançamento';
  validateConnection(connection);
  return new Promise((resolve,reject)=>{
   const nonce=crypto.randomUUID(),frame=document.createElement('iframe'),form=document.createElement('form');
@@ -23,27 +24,41 @@ function exchange(item,connection,operation=''){
    else reject(new Error(data.error||'A planilha não confirmou este lançamento.'));
   }
   window.addEventListener('message',receive);
-  const timeout=setTimeout(()=>{cleanup();reject(new Error('Sem confirmação da planilha. O lançamento continua guardado e será reenviado com o mesmo identificador.'))},55000);
+  const timeout=setTimeout(()=>{cleanup();reject(new Error(step+': nenhuma resposta confirmada em 55 segundos. Origem deste aplicativo: '+location.origin+'. Confira APP_ORIGIN, acesso público da implantação e bloqueios do navegador. Os dados locais foram mantidos.'))},55000);
   document.body.append(frame,form);form.submit();
  });
 }
-export async function transport(item,connection){validateExpense(item);if(item.revision>0){try{const capability=await exchange(item,connection,'capabilities');if(item.conversionRequest==='current'&&capability.protocol<4||item.sourceId&&capability.protocol<3)throw new Error()}catch{throw new Error('Atualize o arquivo Código.gs e publique uma nova versão do Apps Script para sincronizar edições e exclusões. A alteração continua guardada.')}}return exchange(item,connection)}
+export async function transport(item,connection){validateExpense(item);if(item.revision>0){const capability=await exchange(item,connection,'capabilities');if(item.conversionRequest==='current'&&capability.protocol<4||item.sourceId&&capability.protocol<3)throw new Error('O receptor precisa de uma versão mais recente para esta alteração. Atualize o Código.gs e a implantação existente. A alteração continua guardada.')}return exchange(item,connection)}
 export async function downloadSheet(){const connection=await settings();if(!connection)throw new Error('Configure o endereço /exec e a chave em Conectar à planilha.');if(!navigator.onLine)throw new Error('Sem internet. Exibindo a última cópia guardada neste aparelho.');const request={token:crypto.randomUUID()};const capability=await exchange(request,connection,'capabilities');if(capability.protocol<3)throw new Error('Atualize o Código.gs com o pacote Histórico e publique Nova versão no Apps Script para consultar os lançamentos antigos.');const result=await exchange(request,connection,'list');const merged=await mergeSheetExpenses(result.expenses);if(capability.protocol>=4)await scheduleHistoricalConversions();return merged}
 // Não exclui despesas. Falha depois do envio continua pendente; mesmo UUID no reenvio.
 export async function syncQueue({getItems=allExpenses,getSettings=settings,patch,send=transport,onChange=()=>{}}={}){
  const connection=await getSettings();if(!connection)return {notConfigured:true,sent:0,failed:0};validateConnection(connection);
  const items=(await getItems()).filter(x=>x.status!=='synced').sort((a,b)=>a.createdAt-b.createdAt);
- let sent=0,failed=0;
+ let sent=0,failed=0,failure=null;
  for(const item of items){
   try{
    const result=await send(item,connection);
    if(result?.id!==(item.sourceId||'WEB-'+item.token)||!Number.isInteger(result.row)||result.row<4||result.row>202)throw new Error('Confirmação inválida; mantido no aparelho.');
    if(item.revision>0&&(!(result.protocol>=2)||result.revision!==item.revision))throw new Error('O receptor não confirmou a revisão. Atualize o Apps Script.');
    if(patch)await patch(item.token,{status:'synced',syncedAt:Date.now(),sheetRow:result.row,lastError:''});else await acknowledgeExpense(item,result);sent++;
-  }catch(error){if(patch)await patch(item.token,{status:'pending',lastError:String(error.message||error).slice(0,800)});else await acknowledgeExpense(item,null,error);failed++;await onChange();break}
+  }catch(error){if(patch)await patch(item.token,{status:'pending',lastError:String(error.message||error).slice(0,800)});else await acknowledgeExpense(item,null,error);failed++;failure={description:item.description,message:String(error.message||error).slice(0,800)};await onChange();break}
   await onChange();
  }
- return {sent,failed};
+ return {sent,failed,failure};
 }
 
 export async function requestCurrentConversion(item){if(!navigator.onLine)throw new Error('Sem internet. A última conversão foi mantida.');const connection=await settings();if(!connection)throw new Error('Configure a conexão com a planilha antes de atualizar a cotação.');const capability=await exchange({token:crypto.randomUUID()},connection,'capabilities');if(capability.protocol<4)throw new Error('Atualize Código.gs e appsscript.json e publique Nova versão do Apps Script para habilitar a conversão.');await reviseExpense(item,{conversionRequest:'current'})}
+
+/** Diagnóstico somente leitura: não grava lançamentos, não importa histórico e não altera a fila. */
+export async function diagnoseConnection(connection,onProgress=()=>{},send=exchange){
+ validateConnection(connection);
+ if(!navigator.onLine)throw new Error('Sem internet. Conecte o aparelho para testar.');
+ const request={token:crypto.randomUUID()};
+ onProgress('Etapa 1/2: verificando resposta e chave do receptor…');
+ const capability=await send(request,connection,'capabilities');
+ if(!(capability.protocol>=3))throw new Error('Receptor respondeu, mas não suporta consulta do histórico. Atualize a implantação do Apps Script.');
+ onProgress('Etapa 2/2: receptor respondeu. Consultando acesso à aba Despesas 2027…');
+ const result=await send(request,connection,'list');
+ if(!Array.isArray(result.expenses))throw new Error('O receptor respondeu sem um histórico válido.');
+ return {count:result.expenses.length,protocol:capability.protocol};
+}
