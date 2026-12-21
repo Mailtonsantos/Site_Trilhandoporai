@@ -41,7 +41,7 @@ export async function syncQueue({getItems=allExpenses,getSettings=settings,patch
    if(result?.id!==(item.sourceId||'WEB-'+item.token)||!Number.isInteger(result.row)||result.row<4||result.row>202)throw new Error('Confirmação inválida; mantido no aparelho.');
    if(item.revision>0&&(!(result.protocol>=2)||result.revision!==item.revision))throw new Error('O receptor não confirmou a revisão. Atualize o Apps Script.');
    if(patch)await patch(item.token,{status:'synced',syncedAt:Date.now(),sheetRow:result.row,lastError:''});else await acknowledgeExpense(item,result);sent++;
-  }catch(error){if(patch)await patch(item.token,{status:'pending',lastError:String(error.message||error).slice(0,800)});else await acknowledgeExpense(item,null,error);failed++;failure={description:item.description,message:String(error.message||error).slice(0,800)};await onChange();break}
+  }catch(error){if(patch)await patch(item.token,{status:'pending',lastError:String(error.message||error).slice(0,800)});else await acknowledgeExpense(item,null,error);failed++;failure={description:item.description,deleted:item.deleted===true,message:String(error.message||error).slice(0,800)};await onChange();break}
   await onChange();
  }
  return {sent,failed,failure};
@@ -61,4 +61,9 @@ export async function diagnoseConnection(connection,onProgress=()=>{},send=excha
  const result=await send(request,connection,'list');
  if(!Array.isArray(result.expenses))throw new Error('O receptor respondeu sem um histórico válido.');
  return {count:result.expenses.length,protocol:capability.protocol};
+}
+
+export function queueSummary(items){
+ const queue=items.filter(item=>!item.discardedLocally&&item.status!=='synced');
+ return {pending:queue.length,deletedPending:queue.filter(item=>item.deleted).length,synced:items.filter(item=>!item.deleted&&!item.discardedLocally&&item.status==='synced').length};
 }

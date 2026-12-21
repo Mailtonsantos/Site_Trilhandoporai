@@ -122,3 +122,7 @@ Validado com simulações e verificação de sintaxe. A causa da falha real aind
 ## 21/12/2026 — v20, descarte local autorizado
 
 Conexão e consulta de 15 registros confirmadas pelo proprietário. Causa do bloqueio da fila identificada: “Outro” tenta corrigir um registro ausente da planilha (provável exclusão manual). Proprietário autorizou descartar. Implementado Descartar pendência no cartão com esse erro: arquiva somente neste aparelho e preserva cópia em Excluídos/backup, sem recriar/excluir qualquer linha no Google. Backup importado mantém descarte; itens arquivados não são reenviados. Clique ainda necessário no aparelho do proprietário, seguido da conferência das pendências restantes. v20 não aplica descarte automático por nome. Testes simulados passaram; verificar check remoto do commit enviado para confirmar publicação.
+
+## 21/12/2026 — v21, filas por aparelho e exclusões
+
+Corrigido contador que escondia exclusões pendentes e podia exibir 0 pendentes com fila bloqueada. Agora conta exclusões, orienta localizar em Mostrar → Excluídos e exclui descartes locais. Testes simulados passaram. Outro pode ser descartado conforme autorização anterior; Teste 1 é outra pendência e não foi descartado automaticamente. Segundo perfil e celular mostraram mensagens antigas: atualizar app sem limpar armazenamento e conferir v21 no rodapé. Sincronizar envia a fila local; Atualizar da planilha consulta o grupo preservando edições locais. Conferir resultado remoto do commit para confirmar publicação.

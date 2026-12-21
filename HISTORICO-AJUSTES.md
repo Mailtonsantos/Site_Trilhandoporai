@@ -208,3 +208,10 @@ Commit funcional `127c13434588992dc22b6d0d316ee30b66215855` enviado à main. A v
 - Descarte conferido transacionalmente contra o snapshot e erro atual; recusa mudanças concorrentes. O botão usa o mesmo lock da sincronização. Revisão/ACK tardio não reativam o registro. Demais pendências continuam pelo fluxo normal após o descarte.
 - Verificados sintaxe e testes simulados de elegibilidade, retenção dos dados/ID, conflito concorrente, backup, bloqueio de edição/ACK do descarte e continuidade da fila. Apps Script, fórmulas, painel, contador e D1 preservados.
 - Publicação pelo fluxo existente main → Cloudflare. O descarte da cópia no aparelho do proprietário depende do clique no cartão “Outro”; não foi executado remotamente nesta etapa.
+
+## 21/12/2026 — Contador de exclusões pendentes (v21)
+
+- Imagens do proprietário mostraram filas distintas em perfis/celular e 0 pendentes apesar de falha em Teste 1. Identificado que o contador filtrava deleted antes de contar, enquanto a fila envia exclusões pendentes.
+- Contador agora considera toda a fila, incluindo exclusões e excluindo descartes locais; sincronizados e totais permanecem restritos aos ativos. Aviso indica exclusões pendentes e caminho Conferir lançamentos → Mostrar → Excluídos. Erro de envio também identifica quando o registro está excluído.
+- Nenhuma pendência descartada automaticamente: autorização anterior era para Outro, não para Teste 1. Cada aparelho/perfil mantém armazenamento, conexão e fila próprios; consulta da planilha preserva alterações locais.
+- Testes: 12 ativos sincronizados + exclusão pendente mostra 1 pendente; descarte local não entra na fila/contagem; erro inclui indicador de exclusão; sintaxe válida. Cache passa a v21. Publicação pelo fluxo existente main → Cloudflare; conferir check do commit. Sem alterações em Apps Script, D1, painel ou dados do proprietário.

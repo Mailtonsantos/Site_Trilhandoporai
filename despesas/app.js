@@ -1,7 +1,7 @@
 import {renderTotals} from './totals.js';
 import {setupReview} from './review.js';
 import {addExpense,allExpenses,writeSetting,readSetting,validateExpense,validateConnection,importExpenses,validateProfile} from './storage.js';
-import {syncQueue,diagnoseConnection} from './sync.js';
+import {syncQueue,diagnoseConnection,queueSummary} from './sync.js';
 const $=id=>document.getElementById(id),form=$('expenseForm'),fields=['description','amount','date','notes','bookingStatus'];let diagnosing=false,syncing=false,saving=false,draftTimer,draftWrites=Promise.resolve(),available=false,swReady=false;
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 let profile=null;
@@ -12,8 +12,10 @@ function message(id,text,error=false){$(id).textContent=text;$(id).className='me
 function formValue(){return {...Object.fromEntries(fields.map(id=>[id,$(id).value.trim()])),currency:form.querySelector('[name="currency"]:checked').value}}
 function formBusy(on){saving=on;$('save').disabled=on;form.querySelectorAll('input,textarea,select').forEach(el=>el.disabled=on)}
 async function render(){
- const items=(await allExpenses()).filter(item=>!item.deleted).sort((a,b)=>b.createdAt-a.createdAt),pending=items.filter(x=>x.status!=='synced').length;
- $('counts').textContent=`${pending} pendente${pending===1?'':'s'} · ${items.length-pending} sincronizado${items.length-pending===1?'':'s'}`;
+ const saved=await allExpenses(),items=saved.filter(item=>!item.deleted&&!item.discardedLocally).sort((a,b)=>b.createdAt-a.createdAt),summary=queueSummary(saved),pending=summary.pending;
+ $('counts').textContent=`${pending} pendente${pending===1?'':'s'} · ${summary.synced} sincronizado${summary.synced===1?'':'s'}`;
+ $('pendingDeletionHint').hidden=!summary.deletedPending;
+ $('pendingDeletionHint').textContent=summary.deletedPending+' exclusão(ões) ainda aguarda(m) envio. Para conferir, abra Conferir lançamentos e selecione Excluídos em Mostrar.';
  renderTotals($('expenseTotals'),items);
  $('expenses').replaceChildren();
  if(!items.length){const li=document.createElement('li');li.textContent='Nenhum lançamento ativo neste aparelho.';$('expenses').append(li)}
@@ -49,7 +51,7 @@ async function synchronize(){
   const result=navigator.locks?await navigator.locks.request('patagonia-sync',{ifAvailable:true},lock=>lock?run():null):await run();
   if(!result)message('syncNotice','Outra aba está sincronizando.');
   else if(result.notConfigured)message('syncNotice','Despesas guardadas. Configure a conexão com a planilha para sincronizar.');
-  else if(result.failed)message('syncNotice','Envio interrompido em “'+(result.failure?.description||'lançamento')+'”: '+(result.failure?.message||'Confira o motivo na lista.')+' Os demais lançamentos continuam guardados.',true);
+  else if(result.failed)message('syncNotice','Envio interrompido em “'+(result.failure?.description||'lançamento')+'”: '+(result.failure?.message||'Confira o motivo na lista.')+(result.failure?.deleted?' Este lançamento está em Conferir lançamentos → Mostrar → Excluídos.':'')+' Os demais lançamentos continuam guardados.',true);
   else message('syncNotice',result.sent?`✓ ${result.sent} lançamento(s) confirmado(s) pela planilha.`:'Nenhuma pendência para enviar.');
  }catch(error){message('syncNotice','Não foi possível sincronizar. As cópias locais foram mantidas. '+error.message,true)}
  finally{syncing=false;$('sync').disabled=false}
