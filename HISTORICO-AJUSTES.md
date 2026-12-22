@@ -276,3 +276,8 @@ Commit funcional 08919244f0139213781f6cf9dac572e53db0e8a1 confirmado no Cloudfla
 - Alteração preparada em branch separada; main e publicação de produção aguardam autorização explícita. Não confundir commit da branch com publicação no domínio. Estrutura HTML e caminhos conferidos; teste visual não concluído porque o Chromium disponível não tem binário executável neste ambiente.
 - Proprietário confirmou funcionamento da sincronização após substituir e implantar Código.gs; confirmou também despesas presente no GitHub e na pasta Windows oficial após Pull pelo GitHub Desktop. Alterações locais antigas continuam guardadas em stash, sem restauração/descarte nesta sessão.
 - A planilha operacional permanece no Google Sheets. Arquivo Excel na pasta pública serviria para download, não como receptor de sincronização. Recomendação: disponibilizar um modelo vazio copiável para outros usuários e documentar a conexão; criação automática depende de decisão posterior, ainda não implementada. Não publicar planilha pessoal, chave ou dados do grupo.
+
+
+### Publicação autorizada — menu APP's (22/12/2026)
+
+Proprietário autorizou publicar a alteração preparada em 15a6fcc. Envio pela main → Cloudflare Pages; conferir check do commit enviado para confirmar a conclusão. Menu Início → APP's → Despesas incluído nas navegações desktop/móvel. Estrutura e caminhos verificados; conferência visual permanece pendente. Planilha e receptor existentes preservados, sem criação automática ou modelo público nesta etapa.
