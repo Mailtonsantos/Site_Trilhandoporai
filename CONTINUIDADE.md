@@ -162,3 +162,11 @@ Testes simulados de fila, migração, múltiplos aparelhos, conflitos, reenvio/A
 ## 22/12/2026 — v26, abertura de arquivos corrigida
 
 Worker antigo enviava a tela do app em qualquer navegação dentro do escopo, fazendo Codigo.gs.txt e guia abrirem incorretamente. v26 restringe shell à raiz/index do app e mantém documentos com o conteúdo correto. Atualizar app principal para receber worker novo; não limpar dados do navegador. Testes simulados passaram. Receptor continua protocolo 6, sem mudança do conteúdo; atualização manual na conta Google continua necessária se ainda não aplicada.
+
+
+## 22/12/2026 — Menu APP's e organização da planilha (preparado)
+
+- Incluído Início → APP's → Despesas nos menus de computador e celular das páginas que já têm navegação Início, com caminhos relativos corretos nas subpastas blog/products. Reutiliza submenus do Nicepage, com cores e foco de teclado em menu-apps.css.
+- Alteração preparada em branch separada; main e publicação de produção aguardam autorização explícita. Não confundir commit da branch com publicação no domínio. Estrutura HTML e caminhos conferidos; teste visual não concluído porque o Chromium disponível não tem binário executável neste ambiente.
+- Proprietário confirmou funcionamento da sincronização após substituir e implantar Código.gs; confirmou também despesas presente no GitHub e na pasta Windows oficial após Pull pelo GitHub Desktop. Alterações locais antigas continuam guardadas em stash, sem restauração/descarte nesta sessão.
+- A planilha operacional permanece no Google Sheets. Arquivo Excel na pasta pública serviria para download, não como receptor de sincronização. Recomendação: disponibilizar um modelo vazio copiável para outros usuários e documentar a conexão; criação automática depende de decisão posterior, ainda não implementada. Não publicar planilha pessoal, chave ou dados do grupo.

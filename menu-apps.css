@@ -1,0 +1,6 @@
+/* BLOCO APP'S — submenus do site no computador e no menu móvel. */
+.u-menu .tpa-apps-popup .u-nav-link { padding: 12px 20px; color: #fff; background: #242424; min-width: 170px; text-align: left; }
+.u-menu .tpa-apps-popup .u-nav-link:hover,
+.u-menu .tpa-apps-popup .u-nav-link:focus-visible { color: #f5ce77; background: #363636; outline: 2px solid #f5ce77 !important; outline-offset: -2px; }
+.u-menu .u-nav-container .u-nav-item:focus-within > .u-nav-popup { visibility: visible; pointer-events: auto; }
+.u-menu .u-nav-container-collapse .tpa-apps-popup .u-nav-link { white-space: normal; min-width: 0; }

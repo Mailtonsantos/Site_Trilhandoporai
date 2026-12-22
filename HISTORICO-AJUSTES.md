@@ -268,3 +268,11 @@ Commit funcional 08919244f0139213781f6cf9dac572e53db0e8a1 confirmado no Cloudfla
 - Shell offline restrito a /despesas/ e index.html. Guia HTML/Markdown usa o próprio conteúdo em cache; outros documentos/downloads, inclusive Codigo.gs.txt, seguem a rede normalmente, sem substituição pelo formulário. Link do código no guia recebeu atributo download.
 - Teste reproduzido com mock do CacheStorage e corrigido: raiz/query/index retornam app; guia retorna guia; código e arquivo inexistente não são interceptados. Sintaxe validada; cache atualizado para v26. Nenhuma mudança em IndexedDB, registros, conexão ou receptor.
 - Publicação via main → Cloudflare. Em aparelhos com worker antigo, abrir o app principal e atualizar para receber v26; disponibilizada cópia do código atual diretamente pelo chat para evitar o cache antigo.
+
+
+## 22/12/2026 — Menu APP's e organização da planilha (preparado)
+
+- Incluído Início → APP's → Despesas nos menus de computador e celular das páginas que já têm navegação Início, com caminhos relativos corretos nas subpastas blog/products. Reutiliza submenus do Nicepage, com cores e foco de teclado em menu-apps.css.
+- Alteração preparada em branch separada; main e publicação de produção aguardam autorização explícita. Não confundir commit da branch com publicação no domínio. Estrutura HTML e caminhos conferidos; teste visual não concluído porque o Chromium disponível não tem binário executável neste ambiente.
+- Proprietário confirmou funcionamento da sincronização após substituir e implantar Código.gs; confirmou também despesas presente no GitHub e na pasta Windows oficial após Pull pelo GitHub Desktop. Alterações locais antigas continuam guardadas em stash, sem restauração/descarte nesta sessão.
+- A planilha operacional permanece no Google Sheets. Arquivo Excel na pasta pública serviria para download, não como receptor de sincronização. Recomendação: disponibilizar um modelo vazio copiável para outros usuários e documentar a conexão; criação automática depende de decisão posterior, ainda não implementada. Não publicar planilha pessoal, chave ou dados do grupo.

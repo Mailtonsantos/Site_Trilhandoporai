@@ -44,3 +44,11 @@ Desde a versão 23, cada novo lançamento mostra automaticamente sua origem, por
 - Testes sem dependências: executar, na raiz, node tests/despesas/storage.mjs, node tests/despesas/protocol.mjs e node tests/despesas/receiver.cjs. Usam dados fictícios, sem acesso à planilha.
 
 Na versão 25, Locais e Categorias passam a ter sincronização compartilhada pela aba Cad_Locais-Categoria (A/D, abaixo dos cabeçalhos). O cadastro funciona offline com fila durável, consulta preservando pendências e confirmação individual. Atualizar o Apps Script com despesas/Codigo.gs.txt (protocolo 6), mantendo a implantação atual. Depois usar Configurações → Locais/Categorias → Sincronizar cadastros em cada aparelho. Cadastros anteriores são aproveitados; backup inclui suas alterações pendentes. Testes adicionais: node tests/despesas/catalog-server.cjs e node tests/despesas/catalogs.mjs.
+
+
+## 22/12/2026 — Menu APP's e organização da planilha (preparado)
+
+- Incluído Início → APP's → Despesas nos menus de computador e celular das páginas que já têm navegação Início, com caminhos relativos corretos nas subpastas blog/products. Reutiliza submenus do Nicepage, com cores e foco de teclado em menu-apps.css.
+- Alteração preparada em branch separada; main e publicação de produção aguardam autorização explícita. Não confundir commit da branch com publicação no domínio. Estrutura HTML e caminhos conferidos; teste visual não concluído porque o Chromium disponível não tem binário executável neste ambiente.
+- Proprietário confirmou funcionamento da sincronização após substituir e implantar Código.gs; confirmou também despesas presente no GitHub e na pasta Windows oficial após Pull pelo GitHub Desktop. Alterações locais antigas continuam guardadas em stash, sem restauração/descarte nesta sessão.
+- A planilha operacional permanece no Google Sheets. Arquivo Excel na pasta pública serviria para download, não como receptor de sincronização. Recomendação: disponibilizar um modelo vazio copiável para outros usuários e documentar a conexão; criação automática depende de decisão posterior, ainda não implementada. Não publicar planilha pessoal, chave ou dados do grupo.
