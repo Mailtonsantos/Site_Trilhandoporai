@@ -261,3 +261,10 @@ Commit funcional 08919244f0139213781f6cf9dac572e53db0e8a1 confirmado no Cloudfla
 - Guia atualizado para uso compartilhado, limites, conflitos, edição manual na planilha e atualização única do receptor. Não houve alteração na conta Google/Apps Script: responsável ainda precisa substituir Código.gs e publicar Nova versão na implantação existente mantendo /exec, chave e APP_ORIGIN.
 - Testes simulados passaram para migração de listas antigas, múltiplos aparelhos, inclusão/edição/exclusão offline, ACK perdido, alteração durante envio, resposta remota atrasada, backup/restauração da fila, cabeçalhos/colunas vizinhas preservados, conflito e versão antiga rejeitada. Testes de despesas/categorias B/D e R:V também passaram. Sintaxe validada. Sem navegador disponível para QA visual nesta etapa; nenhum dado real de teste gravado.
 - Publicação via main → Cloudflare; conferir check remoto. A sincronização real dos cadastros só pode ser verificada após instalação do receptor protocolo 6 pelo responsável.
+
+## 22/12/2026 — Documentos/downloads no cache offline (v26)
+
+- Proprietário mostrou Codigo.gs.txt exibindo a tela principal. Identificado o service worker tratando toda requisição navigate como abertura do app, inclusive documentos.
+- Shell offline restrito a /despesas/ e index.html. Guia HTML/Markdown usa o próprio conteúdo em cache; outros documentos/downloads, inclusive Codigo.gs.txt, seguem a rede normalmente, sem substituição pelo formulário. Link do código no guia recebeu atributo download.
+- Teste reproduzido com mock do CacheStorage e corrigido: raiz/query/index retornam app; guia retorna guia; código e arquivo inexistente não são interceptados. Sintaxe validada; cache atualizado para v26. Nenhuma mudança em IndexedDB, registros, conexão ou receptor.
+- Publicação via main → Cloudflare. Em aparelhos com worker antigo, abrir o app principal e atualizar para receber v26; disponibilizada cópia do código atual diretamente pelo chat para evitar o cache antigo.

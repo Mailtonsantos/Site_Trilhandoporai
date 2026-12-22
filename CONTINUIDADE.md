@@ -158,3 +158,7 @@ Cadastro compartilhado aponta à aba Cad_Locais-Categoria (1612216107), Local A2
 Receptor completo atualizado para protocolo 6 em https://trilhandoporai.com/despesas/Codigo.gs.txt. Responsável precisa substituir código e publicar Nova versão na implantação existente. Manter /exec, SYNC_KEY e APP_ORIGIN. Não criar nova aba ou nova conexão. Notas de A1/D1 guardam recibos: não apagar essas notas para resolver erros. Até instalar o receptor, o app preserva alterações pendentes e mostra a orientação.
 
 Testes simulados de fila, migração, múltiplos aparelhos, conflitos, reenvio/ACK e preservação de despesas passaram. Backup inclui fila de cadastros; reinício local de despesas a preserva. Nenhum reset adicional. Guia atualizado; resultado real ainda pendente após atualização do Apps Script na conta Google. Conferir check remoto da versão enviada.
+
+## 22/12/2026 — v26, abertura de arquivos corrigida
+
+Worker antigo enviava a tela do app em qualquer navegação dentro do escopo, fazendo Codigo.gs.txt e guia abrirem incorretamente. v26 restringe shell à raiz/index do app e mantém documentos com o conteúdo correto. Atualizar app principal para receber worker novo; não limpar dados do navegador. Testes simulados passaram. Receptor continua protocolo 6, sem mudança do conteúdo; atualização manual na conta Google continua necessária se ainda não aplicada.

@@ -1,4 +1,4 @@
-const CACHE='patagonia-despesas-v25';
+const CACHE='patagonia-despesas-v26';
 const FILES=['./','./styles.css','./app.js','./storage.js','./sync.js','./review.js','./totals.js','./settings.js','./guia.html','./guia.md','./manifest.webmanifest','./icon.svg'];
 // A hospedagem redireciona index.html para /. Respostas reconstruídas não
 // carregam o indicador de redirect, que invalida navegações no Chrome.
@@ -16,7 +16,15 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key
 self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url);if(event.request.method!=='GET'||url.origin!==self.location.origin)return;
  if(event.request.mode==='navigate'){
-  event.respondWith((async()=>{const cache=await caches.open(CACHE);const shell=await cache.match(new URL('./',self.registration.scope).href);if(shell)return cleanResponse(shell);return cleanResponse(await fetch(event.request.url,{credentials:'same-origin',redirect:'follow'}))})());return;
+  const root=new URL('./',self.registration.scope),index=new URL('./index.html',self.registration.scope);
+  if(url.pathname===root.pathname||url.pathname===index.pathname){
+   event.respondWith((async()=>{const cache=await caches.open(CACHE);const shell=await cache.match(root.href);if(shell)return cleanResponse(shell);return cleanResponse(await fetch(event.request.url,{credentials:'same-origin',redirect:'follow'}))})());return;
+  }
+  // Documentos e downloads recebem o próprio recurso, nunca o formulário.
+  if(FILES.some(file=>new URL(file,self.registration.scope).pathname===url.pathname)){
+   event.respondWith((async()=>{const cache=await caches.open(CACHE),cached=await cache.match(new URL(url.pathname,self.location.origin).href);return cached?cleanResponse(cached):fetch(event.request)})());
+  }
+  return;
  }
  if(FILES.some(file=>new URL(file,self.registration.scope).pathname===url.pathname))event.respondWith((async()=>{const cached=await caches.match(event.request,{ignoreSearch:true});return cached||fetch(event.request)})());
 });
