@@ -43,15 +43,16 @@ export function validateExpense(p){
  if(typeof p.token!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(p.token))throw new Error('Identificador inválido.');
  const bookingStatus=bookingStatusOf(p);
  if(!['',...BOOKING_STATUSES].includes(bookingStatus))throw new Error('Selecione um status válido.');
- const notes=p.notes.replace(bookingMarker,'').trim();
+ const origin=expenseOrigin(p);
+ const notes=p.notes.replace(bookingMarker,'').replace(originMarker,'').trim();
  const author=p.author===undefined?undefined:validateProfile(p.author);
- if(author&&p.notes.length>1600)throw new Error('Observações: limite de 1.600 caracteres para reservar espaço à identificação.');
- return {description:p.description.trim(),notes,bookingStatus,amount:p.amount,currency:p.currency,date:p.date,token:p.token.toLowerCase(),...(author?{author}:{})};
+ if(author&&notes.length>1600)throw new Error('Observações: limite de 1.600 caracteres para reservar espaço à identificação.');
+ return {description:p.description.trim(),notes,bookingStatus,amount:p.amount,currency:p.currency,date:p.date,token:p.token.toLowerCase(),...(origin?{origin}:{}),...(author?{author}:{})};
 }
 // Compatível com o receptor Apps Script já fornecido: autoria vai em W,
 // sem acrescentar colunas ou preencher o campo de quem pagou.
 export function mutationFields(item){const revision=item.revision??0,baseRevision=item.baseRevision??0;if(!Number.isSafeInteger(revision)||revision<0||!Number.isSafeInteger(baseRevision)||baseRevision<0||baseRevision>revision)throw new Error('Revisão inválida.');if(item.sourceId!==undefined&&!/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(item.sourceId))throw new Error('ID de origem inválido.');if(item.sourceFingerprint!==undefined&&!/^[a-f0-9]{64}$/.test(item.sourceFingerprint))throw new Error('Conferência da origem inválida.');if(item.conversionRequest!==undefined&&!['','current'].includes(item.conversionRequest))throw new Error('Pedido de conversão inválido.');return {revision,baseRevision,deleted:item.deleted===true,conversionRequest:item.conversionRequest||'',...(item.sourceId?{sourceId:item.sourceId}:{}),...(item.sourceFingerprint?{sourceFingerprint:item.sourceFingerprint}:{})}}
-export function payloadForSync(item){if(item.discardedLocally)throw new Error('Registro descartado neste aparelho não pode ser enviado.');const p=validateExpense(item);const parts=[p.notes,p.bookingStatus?'Status da compra ou reserva: '+p.bookingStatus:'',p.author?`Registrado por: ${p.author.name} <${p.author.email}> (identificação informada)`:''];return {...p,...mutationFields(item),notes:parts.filter(Boolean).join('\n\n')}}
+export function payloadForSync(item){if(item.discardedLocally)throw new Error('Registro descartado neste aparelho não pode ser enviado.');const p=validateExpense(item);const parts=[p.notes,p.bookingStatus?'Status da compra ou reserva: '+p.bookingStatus:'',p.origin?'Origem do registro: '+p.origin.platform+' | TPA-'+p.origin.id:'',p.author?`Registrado por: ${p.author.name} <${p.author.email}> (identificação informada)`:''];const notes=parts.filter(Boolean).join('\n\n');if(notes.length>2000)throw new Error('Reduza as observações para incluir a identificação do registro.');return {...p,...mutationFields(item),notes}}
 export function validateConnection(p){
  if(!p||!/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(p.endpoint))throw new Error('Informe o endereço /exec do Apps Script.');
  if(typeof p.apiKey!=='string'||p.apiKey.length<32||p.apiKey.length>200)throw new Error('A chave precisa ter entre 32 e 200 caracteres.');
@@ -123,5 +124,28 @@ export async function resetExpensesOnce(){
     };
    };
   };
+ });
+}
+
+const ORIGIN_PLATFORMS=['Android','Windows','iOS','macOS','Linux','Outro'];
+const originMarker=/^Origem do registro: (Android|Windows|iOS|macOS|Linux|Outro) \| TPA-([A-F0-9]{32})$/m;
+export function expenseOrigin(item){
+ const match=String(item.notes||'').match(originMarker);
+ const origin=item.origin??(match?{platform:match[1],id:match[2]}:undefined);
+ if(origin===undefined)return undefined;
+ if(!origin||!ORIGIN_PLATFORMS.includes(origin.platform)||!/^([A-F0-9]{32})$/.test(origin.id))throw new Error('Identificação de origem inválida.');
+ return {platform:origin.platform,id:origin.id};
+}
+export function devicePlatform(ua){
+ return /Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iOS':/Windows/i.test(ua)?'Windows':/Macintosh|Mac OS/i.test(ua)?'macOS':/Linux/i.test(ua)?'Linux':'Outro';
+}
+export function originLabel(item){const origin=expenseOrigin(item);return origin?origin.platform+' · TPA-'+origin.id.slice(0,8):''}
+export async function ensureDeviceOrigin(){
+ const db=await openDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('settings','readwrite'),store=tx.objectStore('settings');let origin;
+  tx.oncomplete=()=>resolve(origin);tx.onabort=()=>reject(tx.error||new Error('Não foi possível guardar a identificação deste aparelho.'));tx.onerror=()=>{};
+  const req=store.get('deviceOrigin');
+  req.onsuccess=()=>{try{origin=req.result?expenseOrigin({origin:req.result}):{platform:devicePlatform(navigator.userAgent||''),id:crypto.randomUUID().replace(/-/g,'').toUpperCase()};if(!req.result)store.put(origin,'deviceOrigin')}catch{tx.abort()}};
  });
 }

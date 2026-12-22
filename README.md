@@ -33,3 +33,5 @@ Na versão 19, use **Conectar à planilha → Testar conexão** para verificar r
 Na versão 20, um registro recusado pelo receptor por “Lançamento original não encontrado” oferece **Descartar pendência**. Use somente quando a exclusão da linha foi intencional. O descarte é local, mantém cópia em Excluídos/backup, não altera a planilha e libera a fila após a confirmação no cartão.
 
 Reinício autorizado em 22/12/2026 (v22): antes de reabrir uma cópia antiga, use https://trilhandoporai.com/reiniciar-despesas/ em cada perfil/celular. A preparação arquiva os dados anteriores e limpa a fila uma única vez, preservando perfil e conexão. A planilha mantém a aba Backup Despesas 22-12-2026. Não importe o backup antigo durante o teste do cadastro novo.
+
+Desde a versão 23, cada novo lançamento mostra automaticamente sua origem, por exemplo **Windows · TPA-8F32C1A9**. O identificador representa o navegador/perfil e é preservado na planilha/backup. Não há cadastro adicional do aparelho; limpar dados do site gera outro código.

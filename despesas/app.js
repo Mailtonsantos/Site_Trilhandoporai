@@ -1,6 +1,6 @@
 import {renderTotals} from './totals.js';
 import {setupReview} from './review.js';
-import {resetExpensesOnce,addExpense,allExpenses,writeSetting,readSetting,validateExpense,validateConnection,importExpenses,validateProfile} from './storage.js';
+import {ensureDeviceOrigin,resetExpensesOnce,addExpense,allExpenses,writeSetting,readSetting,validateExpense,validateConnection,importExpenses,validateProfile} from './storage.js';
 import {syncQueue,diagnoseConnection,queueSummary} from './sync.js';
 const $=id=>document.getElementById(id),form=$('expenseForm'),fields=['description','amount','date','notes','bookingStatus'];let diagnosing=false,syncing=false,saving=false,draftTimer,draftWrites=Promise.resolve(),available=false,swReady=false;
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -29,7 +29,7 @@ form.addEventListener('submit',async event=>{
  event.preventDefault();if(saving||!available)return;
  if(!profile){showIdentity();return}
  formBusy(true);
- let item;try{const author=validateProfile(await readSetting('profile'));profile=author;showIdentity();item={...validateExpense({...formValue(),author,token:crypto.randomUUID()}),status:'pending',createdAt:Date.now(),lastError:''}}catch(error){message('notice',error.message,true);formBusy(false);return}
+ let item;try{const author=validateProfile(await readSetting('profile'));profile=author;showIdentity();item={...validateExpense({...formValue(),author,origin:await ensureDeviceOrigin(),token:crypto.randomUUID()}),status:'pending',createdAt:Date.now(),lastError:''}}catch(error){message('notice',error.message,true);formBusy(false);return}
  formBusy(true);let committed=false;
  try{
   await addExpense(item);committed=true; // Somente agora a despesa existe de forma durável.
