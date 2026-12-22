@@ -35,3 +35,10 @@ Na versão 20, um registro recusado pelo receptor por “Lançamento original n�
 Reinício autorizado em 22/12/2026 (v22): antes de reabrir uma cópia antiga, use https://trilhandoporai.com/reiniciar-despesas/ em cada perfil/celular. A preparação arquiva os dados anteriores e limpa a fila uma única vez, preservando perfil e conexão. A planilha mantém a aba Backup Despesas 22-12-2026. Não importe o backup antigo durante o teste do cadastro novo.
 
 Desde a versão 23, cada novo lançamento mostra automaticamente sua origem, por exemplo **Windows · TPA-8F32C1A9**. O identificador representa o navegador/perfil e é preservado na planilha/backup. Não há cadastro adicional do aparelho; limpar dados do site gera outro código.
+
+## Configurações e guia do aplicativo (v24)
+
+- Guia passo a passo: https://trilhandoporai.com/despesas/guia.html — disponível offline após preparar o app; impressão/salvar PDF e download em texto.
+- Configurações reúne as abas Locais, Categorias e Geral. Local e Categoria aparecem no cadastro/edição; listas locais acompanham backup.
+- Para gravar e consultar as colunas B (Local) e D (Categoria), atualizar o Apps Script existente com despesas/Codigo.gs.txt (protocolo 5), seguindo a seção do responsável no guia. Manter URL /exec e propriedades; não recriar a implantação.
+- Testes sem dependências: executar, na raiz, node tests/despesas/storage.mjs, node tests/despesas/protocol.mjs e node tests/despesas/receiver.cjs. Usam dados fictícios, sem acesso à planilha.

@@ -41,13 +41,15 @@ export function validateExpense(p){
  const ms=Date.parse(p.date+'T00:00:00Z');
  if(!Number.isFinite(ms)||new Date(ms).toISOString().slice(0,10)!==p.date||p.date<'1900-01-01'||p.date>'2100-12-31')throw new Error('Data inválida.');
  if(typeof p.token!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(p.token))throw new Error('Identificador inválido.');
+ const classification={};
+ for(const key of ['location','category'])if(p[key]!==undefined){if(typeof p[key]!=='string'||p[key].length>120||/[\r\n\x00-\x1f]/.test(p[key]))throw new Error('Local e Categoria devem ter até 120 caracteres, sem quebras de linha.');classification[key]=p[key].trim()}
  const bookingStatus=bookingStatusOf(p);
  if(!['',...BOOKING_STATUSES].includes(bookingStatus))throw new Error('Selecione um status válido.');
  const origin=expenseOrigin(p);
  const notes=p.notes.replace(bookingMarker,'').replace(originMarker,'').trim();
  const author=p.author===undefined?undefined:validateProfile(p.author);
  if(author&&notes.length>1600)throw new Error('Observações: limite de 1.600 caracteres para reservar espaço à identificação.');
- return {description:p.description.trim(),notes,bookingStatus,amount:p.amount,currency:p.currency,date:p.date,token:p.token.toLowerCase(),...(origin?{origin}:{}),...(author?{author}:{})};
+ return {description:p.description.trim(),notes,bookingStatus,...classification,amount:p.amount,currency:p.currency,date:p.date,token:p.token.toLowerCase(),...(origin?{origin}:{}),...(author?{author}:{})};
 }
 // Compatível com o receptor Apps Script já fornecido: autoria vai em W,
 // sem acrescentar colunas ou preencher o campo de quem pagou.
@@ -59,14 +61,14 @@ export function validateConnection(p){
  return {endpoint:p.endpoint,apiKey:p.apiKey};
 }
 export function payloadKey(p){return JSON.stringify({...validateExpense(p),...mutationFields(p)})}
-export function importExpenses(items){
+export async function importExpenses(items,catalogs){
  const clean=items.map(item=>({...validateExpense(item),...mutationFields(item),...conversionCache(item),createdAt:Number.isFinite(item.createdAt)?item.createdAt:Date.now(),status:'pending',lastError:'',...localDiscardFields(item)}));
- return transaction('expenses','readwrite',store=>{
-  for(const item of clean){const request=store.get(item.token);request.onsuccess=()=>{
-   const existing=request.result;
-   if(existing&&payloadKey(existing)!==payloadKey(item)){store.transaction.abort();return}
-   if(!existing)store.add(item);
-  }}
+ const incoming=catalogs?{locations:validateCatalog(catalogs.locations||[]),categories:validateCatalog(catalogs.categories||[])}:null;
+ const db=await openDB();return new Promise((resolve,reject)=>{
+  const tx=db.transaction(['expenses','settings'],'readwrite'),store=tx.objectStore('expenses'),settings=tx.objectStore('settings');
+  tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error||new Error('Backup conflitante ou inválido. Nenhum dado foi alterado.'));tx.onerror=()=>{};
+  for(const item of clean){const req=store.get(item.token);req.onsuccess=()=>{const old=req.result;if(old&&payloadKey(old)!==payloadKey(item)){tx.abort();return}if(!old)store.add(item)}}
+  if(incoming)for(const kind of ['locations','categories']){const req=settings.get(catalogKey(kind));req.onsuccess=()=>{try{const old=validateCatalog(req.result||[]),known=new Set(old.map(x=>x.toLocaleLowerCase('pt-BR'))),merged=old.concat(incoming[kind].filter(x=>!known.has(x.toLocaleLowerCase('pt-BR'))));settings.put(validateCatalog(merged),catalogKey(kind))}catch{tx.abort()}}}
  });
 }
 export function updateExpense(token,change){return transaction('expenses','readwrite',store=>{
@@ -147,5 +149,23 @@ export async function ensureDeviceOrigin(){
   tx.oncomplete=()=>resolve(origin);tx.onabort=()=>reject(tx.error||new Error('Não foi possível guardar a identificação deste aparelho.'));tx.onerror=()=>{};
   const req=store.get('deviceOrigin');
   req.onsuccess=()=>{try{origin=req.result?expenseOrigin({origin:req.result}):{platform:devicePlatform(navigator.userAgent||''),id:crypto.randomUUID().replace(/-/g,'').toUpperCase()};if(!req.result)store.put(origin,'deviceOrigin')}catch{tx.abort()}};
+ });
+}
+
+
+export function validateCatalog(items){
+ if(!Array.isArray(items)||items.length>200)throw new Error('Cada cadastro aceita até 200 opções.');
+ const seen=new Set();return items.map(value=>{if(typeof value!=='string'||!value.trim()||value.length>120||/[\r\n\x00-\x1f]/.test(value))throw new Error('Informe um nome de até 120 caracteres.');const clean=value.trim(),key=clean.toLocaleLowerCase('pt-BR');if(seen.has(key))throw new Error('Esse nome já está cadastrado.');seen.add(key);return clean});
+}
+export function catalogKey(kind){if(!['locations','categories'].includes(kind))throw new Error('Cadastro inválido.');return 'catalog:'+kind}
+export async function readCatalog(kind){return validateCatalog(await readSetting(catalogKey(kind))||[])}
+export async function writeCatalog(kind,items){return writeSetting(catalogKey(kind),validateCatalog(items))}
+export async function exportCatalogs(){return {locations:await readCatalog('locations'),categories:await readCatalog('categories')}}
+
+export async function resetDeviceExpenses(){
+ const db=await openDB();return new Promise((resolve,reject)=>{
+  const tx=db.transaction(['expenses','settings'],'readwrite'),expenses=tx.objectStore('expenses'),settings=tx.objectStore('settings');let count=0;
+  tx.oncomplete=()=>resolve(count);tx.onabort=()=>reject(tx.error||new Error('Não foi possível reiniciar. Dados preservados.'));tx.onerror=()=>{};
+  const req=expenses.getAll();req.onsuccess=()=>{const rows=req.result||[];count=rows.length;const catalogs={};let waiting=2;for(const kind of ['locations','categories']){const lookup=settings.get(catalogKey(kind));lookup.onsuccess=()=>{try{catalogs[kind]=validateCatalog(lookup.result||[]);if(--waiting)return;const archive={type:'patagonia-2027-backup',version:1,exportedAt:new Date().toISOString(),expenses:rows,catalogs};settings.put(archive,'lastManualResetBackup');settings.put(archive,'manualResetArchive:'+Date.now()+':'+crypto.randomUUID());expenses.clear();for(const key of ['sheetReadOnly','sheetFetchedAt','draft'])settings.delete(key)}catch{tx.abort()}}}};
  });
 }

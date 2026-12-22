@@ -138,3 +138,11 @@ Falha anterior de conexão/leitura foi superada (15 registros consultados pelo p
 ## 22/12/2026 — Identificação de origem v23
 
 Novos registros incluem origem automática exibida como Windows/Android/etc. · TPA-XXXXXXXX. ID de instalação persistente em settings/deviceOrigin, UUID completo em metadata, etiqueta curta na lista. Não é serial físico; navegador/perfil tem ID próprio e limpeza de dados gera novo. Não há configuração nova pelo usuário. A origem indica onde foi criado, não onde foi consultado/editado. Notas transportam metadata para compatibilidade com Apps Script; backup preserva origem. Testes simulados passaram. Nenhum novo reset: epoch de v22 preservado. Registros antigos não recebem origem inventada. Conferir publicação do commit e atualizar o app antes do novo cadastro.
+
+## 22/12/2026 — v24, organização do app e atualização pendente do receptor
+
+Novo frontend com Local/Categoria em cadastro e edição. Configurações: Locais/Categorias (cadastros locais) e Geral (perfil, conexão/teste, backup, reinício local). Listas vão no JSON e são combinadas na importação, atomicamente com despesas. Reinício recorrente local guarda backup de despesas e cadastros; mantém perfil/conexão/origem/listas/epoch, não apaga a planilha. Sem novo reset da migração.
+
+Guia: https://trilhandoporai.com/despesas/guia.html (também offline; pode imprimir/salvar PDF). Receptor completo: https://trilhandoporai.com/despesas/Codigo.gs.txt. Protocolo 5 preenche e consulta B Local / D Categoria, preservando R:V e campos omitidos por clientes antigos. O responsável ainda precisa instalar esse código no Apps Script existente e publicar Nova versão mantendo /exec e propriedades. App bloqueia envio dos novos campos ao protocolo anterior e preserva pendência. Após instalação, testar com uma despesa real autorizada e conferir B/D; nenhuma gravação real feita nesta etapa.
+
+Testes de lógica/integração simulada, sintaxe e marcação passaram; conferência visual não disponível. Publicação frontend via main → Cloudflare. Não recriar serviços nem limpar registros existentes.

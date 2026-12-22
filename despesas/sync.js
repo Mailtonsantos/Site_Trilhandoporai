@@ -28,7 +28,7 @@ function exchange(item,connection,operation=''){
   document.body.append(frame,form);form.submit();
  });
 }
-export async function transport(item,connection){validateExpense(item);if(item.revision>0){const capability=await exchange(item,connection,'capabilities');if(item.conversionRequest==='current'&&capability.protocol<4||item.sourceId&&capability.protocol<3)throw new Error('O receptor precisa de uma versão mais recente para esta alteração. Atualize o Código.gs e a implantação existente. A alteração continua guardada.')}return exchange(item,connection)}
+export async function transport(item,connection){validateExpense(item);if(item.revision>0||item.location!==undefined||item.category!==undefined){const capability=await exchange(item,connection,'capabilities');if((item.location!==undefined||item.category!==undefined)&&capability.protocol<5)throw new Error('A conexão precisa ser atualizada para gravar Local e Categoria. Consulte Configurações → Geral → Guia de utilização. A despesa continua guardada.');if(item.conversionRequest==='current'&&capability.protocol<4||item.sourceId&&capability.protocol<3)throw new Error('O receptor precisa de uma versão mais recente para esta alteração. Atualize o Código.gs e a implantação existente. A alteração continua guardada.')}return exchange(item,connection)}
 export async function downloadSheet(){const connection=await settings();if(!connection)throw new Error('Configure o endereço /exec e a chave em Conectar à planilha.');if(!navigator.onLine)throw new Error('Sem internet. Exibindo a última cópia guardada neste aparelho.');const request={token:crypto.randomUUID()};const capability=await exchange(request,connection,'capabilities');if(capability.protocol<3)throw new Error('Atualize o Código.gs com o pacote Histórico e publique Nova versão no Apps Script para consultar os lançamentos antigos.');const result=await exchange(request,connection,'list');const merged=await mergeSheetExpenses(result.expenses);if(capability.protocol>=4)await scheduleHistoricalConversions();return merged}
 // Não exclui despesas. Falha depois do envio continua pendente; mesmo UUID no reenvio.
 export async function syncQueue({getItems=allExpenses,getSettings=settings,patch,send=transport,onChange=()=>{}}={}){
@@ -67,3 +67,4 @@ export function queueSummary(items){
  const queue=items.filter(item=>!item.discardedLocally&&item.status!=='synced');
  return {pending:queue.length,deletedPending:queue.filter(item=>item.deleted).length,synced:items.filter(item=>!item.deleted&&!item.discardedLocally&&item.status==='synced').length};
 }
+

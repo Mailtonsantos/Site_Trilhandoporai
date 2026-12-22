@@ -1,5 +1,5 @@
-const CACHE='patagonia-despesas-v23';
-const FILES=['./','./styles.css','./app.js','./storage.js','./sync.js','./review.js','./totals.js','./manifest.webmanifest','./icon.svg'];
+const CACHE='patagonia-despesas-v24';
+const FILES=['./','./styles.css','./app.js','./storage.js','./sync.js','./review.js','./totals.js','./settings.js','./guia.html','./guia.md','./manifest.webmanifest','./icon.svg'];
 // A hospedagem redireciona index.html para /. Respostas reconstruídas não
 // carregam o indicador de redirect, que invalida navegações no Chrome.
 async function cleanResponse(response){
@@ -20,3 +20,4 @@ self.addEventListener('fetch',event=>{
  }
  if(FILES.some(file=>new URL(file,self.registration.scope).pathname===url.pathname))event.respondWith((async()=>{const cached=await caches.match(event.request,{ignoreSearch:true});return cached||fetch(event.request)})());
 });
+

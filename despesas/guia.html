@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Guia de utilização · Despesas Patagônia 2027</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body><main class="user-guide"><nav class="top-actions"><a href="./">Voltar ao aplicativo</a><button type="button" class="secondary" onclick="window.print()">Imprimir ou salvar PDF</button><a href="./guia.md" download>Baixar guia em texto</a></nav>
+
+<header id="title-block-header">
+<h1 class="title">Guia de utilização · Despesas Patagônia 2027</h1>
+</header>
+<h1 id="guia-de-utilização-despesas-patagônia-2027">Guia de utilização —
+Despesas Patagônia 2027</h1>
+<p>Versão 24 · Atualizado em 22/12/2026</p>
+<p>Aplicativo: <a href="https://trilhandoporai.com/despesas/"
+class="uri">https://trilhandoporai.com/despesas/</a></p>
+<h2 id="primeiro-acesso">1. Primeiro acesso</h2>
+<ol type="1">
+<li>Abra o aplicativo com internet. No computador, use o mesmo perfil do
+navegador em que pretende lançar suas despesas.</li>
+<li>A janela <strong>Configurações → Geral</strong> abre se ainda não
+houver identificação. Informe seu nome e e-mail e clique em
+<strong>Continuar com esta identificação</strong>.</li>
+<li>Sua identificação acompanha os novos lançamentos. Ela é informada
+por você: não representa um login Google nem valida o e-mail.</li>
+<li>Aguarde <strong>Pronto para abrir offline</strong>. No celular, use
+a opção do navegador para adicionar o app à tela inicial.</li>
+<li>Para abrir novamente as preferências, use o botão
+<strong>Configurações</strong>, no início da página.</li>
+</ol>
+<p>Cada perfil do navegador e cada celular mantém seus próprios dados
+locais, conexão e fila de envio. O endereço antigo do ChatGPT Sites é
+outro armazenamento.</p>
+<h2 id="conectar-à-planilha">2. Conectar à planilha</h2>
+<ol type="1">
+<li>Abra <strong>Configurações → Geral → Conectar à
+planilha</strong>.</li>
+<li>Informe a URL fornecida pelo responsável, terminada em
+<strong>/exec</strong>, e a mesma chave de sincronização configurada no
+Apps Script.</li>
+<li>Clique em <strong>Salvar conexão neste aparelho</strong>.</li>
+<li>Clique em <strong>Testar conexão</strong>. O teste consulta o
+receptor e o histórico sem criar ou alterar despesas. O resultado deve
+confirmar a leitura.</li>
+<li>Se alterou os campos durante um teste, salve a conexão: o teste
+sozinho não grava os campos.</li>
+</ol>
+<p>Não gere outra chave para resolver uma falha comum. A chave não
+acompanha o backup. Configure essa conexão em cada aparelho. A gravação
+de <strong>Local e Categoria nas colunas da planilha exige o receptor
+atualizado</strong>; o passo a passo do responsável está no final deste
+guia.</p>
+<h2 id="cadastrar-locais-e-categorias">3. Cadastrar Locais e
+Categorias</h2>
+<ol type="1">
+<li>Entre em <strong>Configurações → Locais</strong>.</li>
+<li>Digite um local, por exemplo <strong>Puerto Natales</strong>, e
+clique em <strong>Adicionar</strong>.</li>
+<li>Cadastre os demais locais que pretende usar.</li>
+<li>Entre na aba <strong>Categorias</strong> e adicione nomes como
+<strong>Hospedagem</strong>, <strong>Transporte</strong> ou
+<strong>Alimentação</strong>, conforme sua necessidade.</li>
+<li>Use <strong>Editar</strong> para corrigir um nome e
+<strong>Excluir</strong> para retirar uma opção desse cadastro.</li>
+</ol>
+<p>Essas listas ficam neste aparelho e funcionam offline. Para
+transferi-las a outro aparelho, exporte e importe um backup. Renomear ou
+excluir uma opção não altera automaticamente despesas já lançadas. Um
+nome antigo pode aparecer como <strong>registro existente</strong> ao
+editar a despesa correspondente. O cadastro aceita até 200 opções de até
+120 caracteres por lista.</p>
+<h2 id="registrar-uma-despesa">4. Registrar uma despesa</h2>
+<ol type="1">
+<li>Feche Configurações e selecione <strong>Local</strong> e
+<strong>Categoria</strong> nas listas. Se ainda não tiver os dados,
+escolha <strong>Não informado</strong>.</li>
+<li>Informe uma descrição clara.</li>
+<li>Escolha a moeda: <strong>ARS</strong>, <strong>CLP</strong>,
+<strong>R<span
+class="math inline">* * <em>o</em><em>u</em> * *<em>U</em><em>S</em></span></strong>.</li>
+<li>Informe o valor original nessa moeda. Exemplos:
+<strong>125,50</strong> ou <strong>1.250,50</strong>. Não converta o
+valor manualmente para reais nesse campo.</li>
+<li>Confira a data, selecione o status e preencha observações se
+necessário.</li>
+<li>Clique em <strong>Guardar despesa no celular</strong> — o botão
+também funciona no computador.</li>
+<li>Aguarde a confirmação de que foi guardada no aparelho. Com internet
+e conexão configurada, o envio será tentado automaticamente.</li>
+</ol>
+<p><strong>Comprado, Reservar e Reservado</strong> indicam a situação da
+compra/reserva. <strong>Pendente e Sincronizado</strong> indicam o
+estado do envio. São informações diferentes. O status de compra/reserva
+continua registrado nas observações; ele não equivale à situação
+financeira <strong>Pago</strong> da planilha.</p>
+<p>O cartão mostra a origem do cadastro, por exemplo <strong>Windows ·
+TPA-8F32C1A9</strong>. O código identifica a instalação/perfil do
+navegador, não o número de série do equipamento. Consultar ou editar a
+despesa em outro aparelho não troca sua origem original. Registros
+antigos podem não ter origem.</p>
+<h2 id="sincronizar-e-consultar">5. Sincronizar e consultar</h2>
+<ul>
+<li><strong>Sincronizar agora</strong> envia as pendências deste
+aparelho à planilha. Só há confirmação de sucesso quando o receptor
+responde.</li>
+<li><strong>Conferir lançamentos → Atualizar da planilha</strong>
+consulta os registros do grupo e mantém uma cópia offline. Essa consulta
+preserva correções locais ainda pendentes.</li>
+<li>Cadastre uma despesa em um aparelho. Nos demais, consulte a
+planilha; não crie manualmente a mesma despesa em cada aparelho.</li>
+<li>O contador inclui exclusões que ainda aguardam envio. Um lançamento
+que bloqueia a fila pode estar em <strong>Mostrar →
+Excluídos</strong>.</li>
+</ul>
+<p>Se faltar internet, mantenha os dados no navegador e sincronize
+quando a conexão voltar. O envio com o app fechado não é garantido. O
+app precisa permanecer aberto ou ser reaberto.</p>
+<h2 id="editar-excluir-e-restaurar">6. Editar, excluir e restaurar</h2>
+<ol type="1">
+<li>Na lista ou em <strong>Conferir lançamentos</strong>, use o ícone de
+lápis para editar.</li>
+<li>Altere Local, Categoria ou outros campos e clique em <strong>Salvar
+alterações</strong>.</li>
+<li>A correção é guardada localmente e enviada com o mesmo identificador
+do lançamento.</li>
+<li>A lixeira registra uma exclusão: ela precisa ser sincronizada. Na
+planilha, o receptor marca <strong>Cancelado</strong> e zera o valor;
+não apaga fisicamente a linha.</li>
+<li>Para conferir exclusões, abra <strong>Conferir lançamentos → Mostrar
+→ Excluídos</strong>. Use <strong>Restaurar</strong> quando
+disponível.</li>
+</ol>
+<p>Se outra pessoa ou uma alteração manual modificou a mesma linha, o
+receptor pode recusar uma correção conflitante. Exporte um backup e
+compare antes de resolver. Não altere os IDs para forçar o envio.</p>
+<p>Se aparecer <strong>Lançamento original não encontrado</strong>, a
+linha pode ter sido removida manualmente da planilha. Se a exclusão foi
+intencional, use <strong>Descartar pendência</strong> no cartão. O
+descarte apenas arquiva a cópia deste aparelho e libera a fila, sem
+recriar a linha. Ele fica em Excluídos e no backup.</p>
+<h2 id="valores-em-reais-e-cotações">7. Valores em reais e cotações</h2>
+<p>O valor original e sua moeda ficam preservados. Despesas em moeda
+estrangeira podem receber conversão após o envio. Para datas futuras, a
+cotação histórica ainda não existe.</p>
+<p>O ícone de atualização solicita a cotação atual como estimativa e
+pede confirmação. Ela pode substituir a conversão anterior na planilha.
+Confira o detalhe da cotação ao clicar no valor em reais. Não confunda
+uma estimativa com a cotação efetiva de um pagamento.</p>
+<h2 id="backup-e-transferência-de-aparelho">8. Backup e transferência de
+aparelho</h2>
+<ol type="1">
+<li>Abra <strong>Configurações → Geral → Backup do
+aparelho</strong>.</li>
+<li>Clique em <strong>Exportar backup</strong> e guarde o arquivo JSON
+fora deste aparelho.</li>
+<li>O arquivo inclui as despesas locais, suas origens e os cadastros de
+Locais e Categorias. Nome, chave e URL da conexão não são
+incluídos.</li>
+<li>No outro aparelho, informe seu perfil e configure a conexão.</li>
+<li>Use <strong>Importar backup</strong> e escolha o JSON. IDs são
+preservados para evitar duplicação; os cadastros são combinados sem
+duplicar nomes iguais.</li>
+</ol>
+<p>Importações conflitantes são recusadas para preservar o que já
+existe. O backup não é uma senha nem configura a conexão. Ele contém
+dados das despesas: guarde-o com cuidado. Antes de limpar dados do
+navegador ou trocar de perfil, exporte as pendências. Não use navegação
+anônima para manter o controle.</p>
+<h2 id="reiniciar-somente-este-aparelho">9. Reiniciar somente este
+aparelho</h2>
+<ol type="1">
+<li>Abra <strong>Configurações → Geral → Reiniciar
+despesas</strong>.</li>
+<li>Clique em <strong>Reiniciar neste aparelho</strong> e leia a
+confirmação.</li>
+<li>Ao confirmar, o app arquiva uma cópia dos lançamentos locais e limpa
+a fila, o histórico consultado e o rascunho deste aparelho.</li>
+<li>Nome, conexão, origem da instalação e cadastros de Locais e
+Categorias são mantidos.</li>
+<li>Use <strong>Backup anterior ao reinício</strong> para exportar a
+última cópia arquivada quando houver registros.</li>
+</ol>
+<p><strong>A planilha não é apagada por esse botão.</strong> Ao
+consultar a planilha novamente, seus registros podem reaparecer. Para
+zerar o grupo inteiro, planeje uma limpeza separada com backup e todos
+os aparelhos fechados. Não importe um backup antigo se deseja continuar
+com o controle vazio.</p>
+<p>A página separada usada em 22/12/2026 foi uma preparação única de
+migração; ela não é o botão de reinício recorrente desta janela.</p>
+<h2 id="resolver-mensagens-comuns">10. Resolver mensagens comuns</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Mensagem</th>
+<th>Próximo passo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sem internet</td>
+<td>Mantenha a despesa salva e tente quando a conexão voltar.</td>
+</tr>
+<tr class="even">
+<td>Conexão não configurada</td>
+<td>Preencha e salve os dados em Configurações → Geral.</td>
+</tr>
+<tr class="odd">
+<td>Chave inválida</td>
+<td>Confira a mesma chave do receptor; não gere outra sem planejar a
+troca.</td>
+</tr>
+<tr class="even">
+<td>Sem resposta em 55 segundos</td>
+<td>Teste a conexão; confira origem, acesso público da implantação e
+bloqueios do navegador.</td>
+</tr>
+<tr class="odd">
+<td>Atualização necessária para Local e Categoria</td>
+<td>O responsável deve publicar o Código.gs atualizado, conforme a seção
+seguinte.</td>
+</tr>
+<tr class="even">
+<td>Original não encontrado</td>
+<td>Confira se a linha foi apagada da planilha; descarte localmente
+apenas se a exclusão foi intencional.</td>
+</tr>
+<tr class="odd">
+<td>Revisão mais recente / conflito</td>
+<td>Exporte backup e compare com a planilha antes de alterar o
+registro.</td>
+</tr>
+<tr class="even">
+<td>Linha sem fórmulas / intervalo cheio</td>
+<td>O responsável deve reparar ou ampliar a estrutura da planilha e do
+receptor.</td>
+</tr>
+</tbody>
+</table>
+<p>Antes de pedir ajuda, anote a versão exibida no rodapé, o
+aparelho/perfil e a mensagem completa. Não compartilhe a chave em
+imagens.</p>
+<h2 id="atualização-única-do-apps-script-responsável">11. Atualização
+única do Apps Script — responsável</h2>
+<p>Esta etapa permite gravar <strong>Local na coluna B</strong> e
+<strong>Categoria na coluna D</strong>. Não precisa ser repetida em cada
+aparelho.</p>
+<ol type="1">
+<li>Exporte um backup no aplicativo. A atualização não deve apagar os
+registros existentes.</li>
+<li>Baixe <a href="./Codigo.gs.txt">Codigo.gs.txt</a>.</li>
+<li>Na planilha <strong>Roteiro Patagonia</strong>, abra
+<strong>Extensões → Apps Script</strong> e selecione o projeto de
+sincronização já existente.</li>
+<li>Guarde uma cópia do Código.gs atual. Substitua o conteúdo de
+<strong>Código.gs</strong> pelo arquivo completo e salve. Não coloque o
+código dentro de <code>myFunction</code>.</li>
+<li>Preserve o serviço avançado <strong>Sheets v4</strong>, o ID da
+planilha e as propriedades existentes. <strong>APP_ORIGIN</strong> deve
+ser <code>https://trilhandoporai.com</code>, sem caminho e sem barra
+final. Mantenha a mesma <strong>SYNC_KEY</strong>.</li>
+<li>Execute <strong>verificarIntegracao</strong> e confira a mensagem
+<strong>Integração OK: Despesas 2027</strong>. Essa função apenas lê a
+estrutura. Não execute doPost manualmente.</li>
+<li>Use <strong>Implantar → Gerenciar implantações → lápis → Nova versão
+→ Implantar</strong>, na implantação atual, mantendo a URL
+<strong>/exec</strong>. Preserve a execução como proprietário e o acesso
+público que já estavam configurados.</li>
+<li>Atualize o app, confira <strong>versão 24</strong> e use
+<strong>Configurações → Geral → Testar conexão</strong>.</li>
+<li>Cadastre uma despesa, sincronize e confira Local e Categoria nas
+colunas B e D. Depois consulte em outro aparelho para confirmar a
+leitura.</li>
+</ol>
+<p>O receptor novo também aceita clientes antigos sem apagar
+Local/Categoria ausentes no pedido. O app guarda despesas offline;
+quando detecta o receptor antigo, mantém o envio pendente em vez de
+confirmar um envio que perderia os novos campos. A atualização do código
+na conta Google e o teste de envio real ainda devem ser concluídos pelo
+responsável.</p>
+</main></body>
+</html>

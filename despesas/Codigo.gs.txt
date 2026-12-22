@@ -1,0 +1,192 @@
+const CONFIG = Object.freeze({id:'1aXmLh8ElKul15o_1Kyn7D8z3WbvJBthjPOynHyBcUcA', sheetId:7302702, first:4, last:202});
+const HEADERS = ['ID','Local','Despesa','Categoria','Data','Situação','Moeda','Valor original','Câmbio BRL','Total R$','Pago por','Tipo rateio','P1 peso','P2 peso','P3 peso','P4 peso','P5 peso','P1 deve R$','P2 deve R$','P3 deve R$','P4 deve R$','P5 deve R$','Observações'];
+
+function doGet() {
+  return HtmlService.createHtmlOutput('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Patagônia 2027</title><body style="font:18px system-ui;padding:24px;line-height:1.6"><h1>Patagônia 2027</h1><p>Use o mesmo formulário com ou sem internet. Identificação, moedas, gravação local, sincronização e backup estão reunidos no aplicativo.</p><p><a href="https://trilhandoporai.com/despesas/" target="_blank" rel="noopener">Abrir formulário completo</a></p><p>Se este for o primeiro acesso, abra com internet e espere o preparo offline. Seus lançamentos ficam no navegador em que foram guardados.</p></body></html>').setTitle('Patagônia · Formulário unificado').addMetaTag('viewport','width=device-width, initial-scale=1');
+}
+
+// Configure SYNC_KEY (32–200 caracteres aleatórios) e APP_ORIGIN nas propriedades do script.
+// Execute como proprietário, acesso "Qualquer pessoa"; a chave é obrigatória em todo POST.
+function doPost(e) {
+  const p=e && e.parameter || {}, props=PropertiesService.getScriptProperties();
+  const allowedOrigin=props.getProperty('APP_ORIGIN'), key=props.getProperty('SYNC_KEY');
+  if (!allowedOrigin || !/^https:\/\/[a-zA-Z0-9.-]+(?::\d+)?$/.test(allowedOrigin) || p.origin!==allowedOrigin){console.warn('POST recusado: origem não autorizada. Confira APP_ORIGIN.');return HtmlService.createHtmlOutput('Origem não autorizada.');}
+  if (!/^[0-9a-f-]{36}$/i.test(p.nonce || '')) return HtmlService.createHtmlOutput('Requisição inválida.');
+  let token='', reply;
+  try {
+    if (typeof p.payload!=='string' || p.payload.length>12000) throw new Error('Lançamento inválido.');
+    const data=JSON.parse(p.payload);token=String(data.token || '').toLowerCase();
+    if (!key || key.length<32 || key.length>200 || p.apiKey!==key) throw new Error('Chave de sincronização inválida. Confira a conexão do aplicativo.');
+    const result=data.operation==='capabilities'?{protocol:5}:data.operation==='list'?listarDespesas_():salvarDespesa_(data);
+    reply={type:'PATAGONIA_SYNC',nonce:p.nonce,token,ok:true,result};
+  } catch(error) {
+    reply={type:'PATAGONIA_SYNC',nonce:p.nonce,token,ok:false,error:String(error.message || error).slice(0,800)};
+  }
+  // A resposta atravessa o iframe do HtmlService sem depender de CORS.
+  // Origem exata + nonce aleatório + ID do lançamento são conferidos no app.
+  const safe=x=>JSON.stringify(x).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+  return HtmlService.createHtmlOutput('<!doctype html><meta charset="utf-8"><script>window.top.postMessage('+safe(reply)+','+safe(allowedOrigin)+');</script>')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function sheet_() {
+  const s = SpreadsheetApp.openById(CONFIG.id).getSheets().find(s=>s.getSheetId()===CONFIG.sheetId);
+  if (!s || s.getName() !== 'Despesas 2027') throw new Error('A aba Despesas 2027 não foi encontrada.');
+  if (JSON.stringify(s.getRange(3,1,1,23).getValues()[0]) !== JSON.stringify(HEADERS)) throw new Error('As colunas mudaram. Revise a integração antes de salvar.');
+  return s;
+}
+
+// Execute manualmente uma vez. Apenas leitura; não cria lançamentos.
+function verificarIntegracao() {
+  const s=sheet_();
+  console.log('Integração OK: '+s.getName()+'. Intervalo de lançamento: linhas 4–202.');
+}
+
+function validate_(p) {
+  if (!p || typeof p !== 'object') throw new Error('Lançamento inválido.');
+  const description=String(p.description || '').trim(), notes=String(p.notes || '').trim();
+  if (!description || description.length>200) throw new Error('Informe uma descrição de até 200 caracteres.');
+  if (notes.length>2000) throw new Error('As observações devem ter até 2.000 caracteres.');
+  const currency=String(p.currency || '');
+  if (!['ARS','CLP','BRL','USD'].includes(currency)) throw new Error('Selecione uma moeda válida.');
+  const raw=String(p.amount || '').trim();
+  if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(raw)) throw new Error('Use um valor como 125,50 ou 1.250,50.');
+  const amount=Number(raw.replace(/\./g,'').replace(',','.'));
+  if (!Number.isFinite(amount) || amount<=0 || amount>99999999.99) throw new Error('O valor deve ser maior que zero e até 99.999.999,99 na moeda escolhida.');
+  const date=String(p.date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Informe uma data válida.');
+  const ms=Date.parse(date+'T00:00:00Z');
+  if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0,10)!==date || date<'1900-01-01' || date>'2100-12-31') throw new Error('Informe uma data entre 1900 e 2100.');
+  const token=String(p.token || '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)) throw new Error('Identificador inválido. Reabra o formulário.');
+  const id=p.sourceId===undefined?'WEB-'+token.toLowerCase():String(p.sourceId);
+  if(!/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(id)||p.sourceId!==undefined&&sheetToken_(id)!==token.toLowerCase())throw new Error('ID de origem inválido.');
+  const classification={};for(const key of ['location','category'])if(p[key]!==undefined){if(typeof p[key]!=='string'||p[key].length>120||/[\r\n\x00-\x1f]/.test(p[key]))throw new Error('Local e Categoria inválidos.');classification[key]=p[key].trim()}
+  return {description,notes,amount,currency,...classification,serial:ms/86400000+25569,id};
+}
+
+function salvarDespesa_(p) {
+  const v=validate_(p), lock=LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('Outro lançamento está sendo salvo. Tente novamente.');
+  try {
+    const s=sheet_(), n=CONFIG.last-CONFIG.first+1;
+    const values=s.getRange(CONFIG.first,1,n,23).getValues();
+    const formulas=s.getRange(CONFIG.first,1,n,23).getFormulas();
+    let last=-1, found=-1;
+    for(let i=0;i<n;i++){if(values[i][0]===v.id)found=i;if(values[i].some((x,c)=>(c<17||c===22)&&(x!==''||formulas[i][c]!=='')))last=i}
+    const revision=p.revision===undefined?0:p.revision, base=p.baseRevision===undefined?0:p.baseRevision;
+    if(!Number.isSafeInteger(revision)||revision<0||!Number.isSafeInteger(base)||base<0||base>revision||p.deleted!==undefined&&typeof p.deleted!=='boolean')throw new Error('Revisão inválida.');
+    const index=found>=0?found:last+1,row=CONFIG.first+index;
+    if(row>CONFIG.last)throw new Error('O intervalo de despesas está cheio. Amplie os resumos e a configuração do app antes de continuar.');
+    const note=s.getRange(row,1).getNote()||'', marker='PATAGONIA_SYNC_V2:', split=note.lastIndexOf(marker);
+    let meta={revision:0};if(split>=0){try{meta=JSON.parse(note.slice(split+marker.length))}catch{throw new Error('Metadados inválidos. Revise a nota da célula ID.')}}
+    if(p.conversionRequest!==undefined&&!['','current'].includes(p.conversionRequest))throw new Error('Pedido de conversão inválido.');
+    const requestDigest=hash_(JSON.stringify({...v,revision,deleted:p.deleted===true,conversionRequest:p.conversionRequest||''}));
+    if(found>=0&&revision===meta.revision){const legacyDigest=!p.conversionRequest?hash_(JSON.stringify({...v,revision,deleted:p.deleted===true})):null;if(revision>0&&meta.requestDigest!==requestDigest&&meta.requestDigest!==legacyDigest)throw new Error('Conflito de revisão: outra correção já foi salva. Confira a planilha antes de reenviar.');return {id:v.id,row,duplicate:true,protocol:5,revision,fingerprint:fingerprint_(values[index]),conversion:conversionInfo_(values[index],meta),conversionError:meta.fxError||''}}
+    if(found>=0&&(revision<meta.revision||base!==meta.revision))throw new Error('Este lançamento possui uma revisão mais recente na planilha. Confira antes de reenviar.');
+    if(found<0&&(base>0||p.sourceId!==undefined))throw new Error('Lançamento original não encontrado. Confira a planilha.');
+    if(formulas[index].slice(17,22).some(f=>!f))throw new Error('Esta linha está sem fórmulas de rateio. Restaure R:V antes de salvar.');
+    if(p.sourceId!==undefined&&!/^[a-f0-9]{64}$/.test(p.sourceFingerprint||''))throw new Error('Atualize a consulta da planilha antes de corrigir este registro.');
+    if(found>=0&&p.sourceFingerprint!==undefined&&p.sourceFingerprint!==fingerprint_(values[index]))throw new Error('O lançamento foi alterado na planilha depois da consulta. A correção local foi mantida; confira as duas versões antes de continuar.');
+    const unchanged=found>=0&&String(values[index][6])===v.currency&&dateText_(values[index][4])===dateText_(v.serial)&&Number(meta.deleted&&meta.beforeDelete?meta.beforeDelete.amount:values[index][7])===v.amount;
+    const inputs=found>=0?values[index].slice(0,17):[v.id,'',v.description,'',v.serial,'A conferir',v.currency,v.amount,v.currency==='BRL'?1:'',v.currency==='BRL'?v.amount:'','','Igual',1,1,1,1,1];
+    const deleted=p.deleted===true;
+    if(deleted&&!meta.deleted)meta.beforeDelete={status:inputs[5],payer:inputs[10],rate:inputs[8],total:inputs[9],amount:v.amount};
+    if(!deleted&&meta.deleted){if(!meta.beforeDelete)throw new Error('Dados para restauração ausentes.');inputs[5]=meta.beforeDelete.status;inputs[10]=meta.beforeDelete.payer;inputs[8]=meta.beforeDelete.rate}
+    const rate=inputs[6]===v.currency?inputs[8]:'';
+    if(v.location!==undefined)inputs[1]=v.location;if(v.category!==undefined)inputs[3]=v.category;
+    inputs[2]=v.description;inputs[4]=v.serial;inputs[6]=v.currency;inputs[7]=deleted?0:v.amount;
+    inputs[8]=v.currency==='BRL'?1:rate;inputs[9]=deleted?0:v.currency==='BRL'?v.amount:typeof rate==='number'&&rate>0?v.amount*rate:'';
+    if(!deleted&&unchanged&&found>=0&&!meta.deleted&&!p.conversionRequest){inputs[8]=values[index][8];inputs[9]=values[index][9]}
+    let fx=meta.fx||null,fxError=meta.fxError||'';
+    if(!deleted){
+      if(v.currency==='BRL'){inputs[8]=1;inputs[9]=v.amount;fxError='';fx={rate:1,date:dateText_(v.serial),mode:'BRL',source:'BRL'}}
+      else if(p.conversionRequest==='current'||!unchanged||inputs[9]===''){
+        if(!p.conversionRequest&&meta.deleted&&unchanged&&meta.beforeDelete&&Number.isFinite(meta.beforeDelete.total)){
+          inputs[8]=meta.beforeDelete.rate;inputs[9]=meta.beforeDelete.total;
+        }else{
+          try{fx=cotacao_(v.currency,dateText_(v.serial),p.conversionRequest==='current'?'current':'historical');fxError='';inputs[8]=fx.rate;inputs[9]=Math.round((v.amount*fx.rate+Number.EPSILON)*100)/100}
+          catch(error){if(p.conversionRequest==='current')throw error;inputs[8]='';inputs[9]='';fx=null;fxError=String(error.message||error).slice(0,300)}
+        }
+      }
+    }
+    if(deleted){inputs[5]='Cancelado';inputs[10]=''}
+    const nextNote=(split>=0?note.slice(0,split):note+'\n')+marker+JSON.stringify({...meta,revision,deleted,requestDigest,fx,fxError,lastConversionRequest:p.conversionRequest||'',updatedAt:new Date().toISOString()});
+    const cell=x=>({userEnteredValue: typeof x==='number'?{numberValue:x}:{stringValue:x}});
+    // Uma atualização atômica: A:Q e W. R:V nunca são escritos.
+    const requests=[
+      {updateCells:{range:{sheetId:CONFIG.sheetId,startRowIndex:row-1,endRowIndex:row,startColumnIndex:0,endColumnIndex:17},rows:[{values:inputs.map(cell)}],fields:'userEnteredValue'}},
+      {updateCells:{range:{sheetId:CONFIG.sheetId,startRowIndex:row-1,endRowIndex:row,startColumnIndex:0,endColumnIndex:1},rows:[{values:[{note:nextNote}]}],fields:'note'}},
+      {updateCells:{range:{sheetId:CONFIG.sheetId,startRowIndex:row-1,endRowIndex:row,startColumnIndex:22,endColumnIndex:23},rows:[{values:[cell((deleted?'[CANCELADO NO APP]\n':'')+v.notes)]}],fields:'userEnteredValue'}},
+      {repeatCell:{range:{sheetId:CONFIG.sheetId,startRowIndex:row-1,endRowIndex:row,startColumnIndex:4,endColumnIndex:5},cell:{userEnteredFormat:{numberFormat:{type:'DATE',pattern:'dd/MM/yyyy'}}},fields:'userEnteredFormat.numberFormat'}}
+    ];
+    const keepConversionCells=found>=0&&unchanged&&!deleted&&!meta.deleted&&!p.conversionRequest&&inputs[8]===values[index][8]&&inputs[9]===values[index][9];
+    if(found>=0){requests.shift();for(const c of [...(v.location!==undefined?[1]:[]),...(v.category!==undefined?[3]:[]),2,4,6,7,...(keepConversionCells?[]:[8,9]),...(deleted||meta.deleted?[5,10]:[])])requests.push({updateCells:{range:{sheetId:CONFIG.sheetId,startRowIndex:row-1,endRowIndex:row,startColumnIndex:c,endColumnIndex:c+1},rows:[{values:[cell(inputs[c])]}],fields:'userEnteredValue'}})}
+    Sheets.Spreadsheets.batchUpdate({requests},CONFIG.id);
+    const saved=inputs.concat(values[index].slice(17,22),[(deleted?'[CANCELADO NO APP]\n':'')+v.notes]);
+    return {id:v.id,row,duplicate:false,protocol:5,revision,fingerprint:fingerprint_(saved),conversion:conversionInfo_(saved,{fx}),conversionError:fxError};
+  } finally {lock.releaseLock();}
+}
+
+// Consulta autenticada e somente leitura. Não cria nem modifica linhas.
+function hash_(text){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,text,Utilities.Charset.UTF_8).map(x=>('0'+((x+256)%256).toString(16)).slice(-2)).join('')}
+function sheetToken_(id){if(/^WEB-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return id.slice(4).toLowerCase();const h=hash_(CONFIG.id+':'+CONFIG.sheetId+':'+id);return h.slice(0,8)+'-'+h.slice(8,12)+'-4'+h.slice(13,16)+'-8'+h.slice(17,20)+'-'+h.slice(20,32)}
+function dateText_(value){
+ if(Object.prototype.toString.call(value)==='[object Date]')return Utilities.formatDate(value,'America/Sao_Paulo','yyyy-MM-dd');
+ if(typeof value==='number')return new Date((value-25569)*86400000).toISOString().slice(0,10);
+ const text=String(value||''),m=text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/),iso=m?m[3]+'-'+m[2]+'-'+m[1]:text;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(iso))return '';const ms=Date.parse(iso+'T00:00:00Z');return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===iso?iso:'';
+}
+function fingerprint_(row){return hash_(JSON.stringify(row.filter((_,c)=>c<17||c===22).map((v,c)=>c===4?dateText_(v):v)))}
+function listarDespesas_(){
+ const s=sheet_(),n=CONFIG.last-CONFIG.first+1,range=s.getRange(CONFIG.first,1,n,23),rows=range.getValues(),notes=range.getNotes(),expenses=[],ids={};
+ for(let i=0;i<n;i++){
+  const row=rows[i],sourceId=String(row[0]||'');if(!sourceId&&!row[2])continue;
+  if(!/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(sourceId)||ids[sourceId])throw new Error('Há IDs ausentes, inválidos ou repetidos na planilha. Corrija a coluna A antes de consultar o histórico.');ids[sourceId]=true;
+  const note=notes[i][0]||'',marker='PATAGONIA_SYNC_V2:',split=note.lastIndexOf(marker);let meta={revision:0};
+  if(split>=0){try{meta=JSON.parse(note.slice(split+marker.length))}catch{throw new Error('Nota de revisão inválida na linha '+(CONFIG.first+i));}}
+  let text=String(row[22]||'').replace(/^\[CANCELADO NO APP\]\n/,''),author;
+  const match=text.match(/(?:\n\n)?Registrado por: ([^\n]+) <([^<>\s]+@[^<>\s]+)> \(identificação informada\)$/);
+  if(match){author={name:match[1],email:match[2]};text=text.slice(0,match.index)}
+  const amount=meta.deleted&&meta.beforeDelete&&meta.beforeDelete.amount?meta.beforeDelete.amount:row[7];
+  expenses.push({sourceId,token:sheetToken_(sourceId),sourceFingerprint:fingerprint_(row),sheetRow:CONFIG.first+i,description:String(row[2]||''),location:String(row[1]||''),category:String(row[3]||''),currency:String(row[6]||''),amount:typeof amount==='number'?amount.toFixed(2).replace('.',','):String(amount||''),date:dateText_(row[4]),notes:text,...(author?{author}:{}),revision:meta.revision||0,baseRevision:meta.revision||0,deleted:meta.deleted===true,conversionRequest:meta.lastConversionRequest||'',conversion:conversionInfo_(row,meta),conversionError:meta.fxError||''});
+ }
+ return {protocol:5,expenses};
+}
+
+function conversionInfo_(row,meta){
+ if(typeof row[9]!=='number'||!Number.isFinite(row[9])||row[9]<0)return null;
+ const rate=typeof row[8]==='number'&&row[8]>0?row[8]:null,stored=meta.fx||{},consistent=stored.rate===rate&&Math.abs(Math.round(row[7]*rate*100)/100-row[9])<0.011,fx=consistent?stored:{};
+ return {total:Math.round((row[9]+Number.EPSILON)*100)/100,rate,date:fx.date||null,mode:fx.mode||'manual',source:fx.source||'Planilha',requestedDate:fx.requestedDate||null};
+}
+function cotacao_(currency,expenseDate,mode){
+ if(!['ARS','CLP','USD','BRL'].includes(currency)||!dateText_(expenseDate))throw new Error('Moeda ou data inválida para conversão.');
+ if(currency==='BRL')return {rate:1,date:expenseDate,requestedDate:expenseDate,mode:'BRL',source:'BRL'};
+ const today=Utilities.formatDate(new Date(),'America/Sao_Paulo','yyyy-MM-dd'),requested=mode==='current'?today:expenseDate;
+ if(requested>today)throw new Error('Cotação histórica ainda indisponível para esta data futura. O botão usa a cotação atual como estimativa.');
+ const from=new Date(Date.parse(requested+'T00:00:00Z')-7*86400000).toISOString().slice(0,10);
+ const baseUrl='https://api.frankfurter.dev/v2/rate/'+currency.toLowerCase()+'/brl';
+ const cache=typeof CacheService!=='undefined'?CacheService.getScriptCache():null,key='FX4:'+currency+':'+requested;
+ let rows;
+ if(mode!=='current'&&cache){try{const cached=cache.get(key);if(cached)rows=JSON.parse(cached)}catch{}}
+ if(!rows){
+  let response;
+  for(let offset=0;offset<=(mode==='current'?0:7);offset++){
+   const queryDate=new Date(Date.parse(requested+'T00:00:00Z')-offset*86400000).toISOString().slice(0,10),url=baseUrl+(mode==='current'?'':'?date='+queryDate);
+   try{response=UrlFetchApp.fetch(url,{muteHttpExceptions:true,followRedirects:true,headers:{Accept:'application/json'}})}catch{throw new Error('Serviço de cotações indisponível. A última conversão foi preservada.');}
+   if(response.getResponseCode()!==404)break;
+  }
+  if(response.getResponseCode()!==200)throw new Error('A fonte não disponibilizou esta cotação. Tente novamente mais tarde.');
+  const text=response.getContentText();if(text.length>100000)throw new Error('Resposta de cotação inválida.');
+  try{rows=JSON.parse(text)}catch{throw new Error('Resposta de cotação inválida. A última conversão foi preservada.');}
+  if(!Array.isArray(rows))rows=[rows];
+ }
+ if(!Array.isArray(rows))throw new Error('Resposta de cotação inválida.');
+ const matches=rows.filter(x=>x&&String(x.base).toUpperCase()===currency&&String(x.quote).toUpperCase()==='BRL'&&dateText_(x.date)===x.date&&x.date<=requested&&x.date>=from&&typeof x.rate==='number'&&Number.isFinite(x.rate)&&x.rate>0&&x.rate<1000000).sort((a,b)=>b.date.localeCompare(a.date));
+ if(!matches.length)throw new Error('Não há cotação válida nessa data ou nos sete dias anteriores.');
+ if(mode!=='current'&&cache){try{cache.put(key,JSON.stringify(matches),21600)}catch{}}
+ return {rate:matches[0].rate,date:matches[0].date,requestedDate:requested,mode,source:'Frankfurter'};
+}
+
+// Teste de autorização e conectividade, sem escrever despesas na planilha.
+function verificarCotacoes(){const today=Utilities.formatDate(new Date(),'America/Sao_Paulo','yyyy-MM-dd'),fx=cotacao_('USD',today,'current');console.log('Cotações OK: 1 USD = '+fx.rate+' BRL. Data da fonte: '+fx.date+'. Nenhuma despesa foi alterada.');}
