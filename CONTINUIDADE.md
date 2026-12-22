@@ -150,3 +150,11 @@ Testes de lógica/integração simulada, sintaxe e marcação passaram; conferê
 ### Conferência da publicação v24 — 22/12/2026
 
 Commit funcional 08919244f0139213781f6cf9dac572e53db0e8a1 confirmado no Cloudflare Pages como completed/success. Domínio retornou formulário com Local/Categoria, janela settingsDialog e rodapé v24; guia e receptor publicados. Ajustado também o caminho de falha de armazenamento para abrir Configurações → Geral e mostrar a mensagem, agora que o formulário de identificação está no modal. Cache v24r1 recebe esse ajuste. Não houve login ou alteração na implantação Google: atualização do Código.gs/protocolo 5 e teste real das colunas B/D continuam pendentes na conta do responsável.
+
+## 22/12/2026 — v25, Locais/Categorias na planilha
+
+Cadastro compartilhado aponta à aba Cad_Locais-Categoria (1612216107), Local A2:A, Categoria D2:D; cabeçalhos A1/D1 preservados. Aba lida e identificada, sem escrita real nesta etapa. Frontend com fila offline de operações e confirmação individual; listas locais anteriores migram para envio. Consultas preservam pendências. Sincronizar cadastros envia/consulta ambas as listas; Sincronizar agora também as inclui. Opções recebidas ficam em cache e disponíveis offline. Edição/exclusão de cadastros não reescreve despesas antigas.
+
+Receptor completo atualizado para protocolo 6 em https://trilhandoporai.com/despesas/Codigo.gs.txt. Responsável precisa substituir código e publicar Nova versão na implantação existente. Manter /exec, SYNC_KEY e APP_ORIGIN. Não criar nova aba ou nova conexão. Notas de A1/D1 guardam recibos: não apagar essas notas para resolver erros. Até instalar o receptor, o app preserva alterações pendentes e mostra a orientação.
+
+Testes simulados de fila, migração, múltiplos aparelhos, conflitos, reenvio/ACK e preservação de despesas passaram. Backup inclui fila de cadastros; reinício local de despesas a preserva. Nenhum reset adicional. Guia atualizado; resultado real ainda pendente após atualização do Apps Script na conta Google. Conferir check remoto da versão enviada.

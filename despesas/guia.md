@@ -1,6 +1,6 @@
 # Guia de utilização — Despesas Patagônia 2027
 
-Versão 24 · Atualizado em 22/12/2026
+Versão 25 · Atualizado em 22/12/2026
 
 Aplicativo: <https://trilhandoporai.com/despesas/>
 
@@ -22,17 +22,22 @@ Cada perfil do navegador e cada celular mantém seus próprios dados locais, con
 4. Clique em **Testar conexão**. O teste consulta o receptor e o histórico sem criar ou alterar despesas. O resultado deve confirmar a leitura.
 5. Se alterou os campos durante um teste, salve a conexão: o teste sozinho não grava os campos.
 
-Não gere outra chave para resolver uma falha comum. A chave não acompanha o backup. Configure essa conexão em cada aparelho. A gravação de **Local e Categoria nas colunas da planilha exige o receptor atualizado**; o passo a passo do responsável está no final deste guia.
+Não gere outra chave para resolver uma falha comum. A chave não acompanha o backup. Configure essa conexão em cada aparelho. A gravação de **Local e Categoria nas despesas e a sincronização dos cadastros compartilhados exigem o receptor atualizado**; o passo a passo do responsável está no final deste guia.
 
-## 3. Cadastrar Locais e Categorias
+## 3. Cadastrar e sincronizar Locais e Categorias
 
 1. Entre em **Configurações → Locais**.
-2. Digite um local, por exemplo **Puerto Natales**, e clique em **Adicionar**.
-3. Cadastre os demais locais que pretende usar.
-4. Entre na aba **Categorias** e adicione nomes como **Hospedagem**, **Transporte** ou **Alimentação**, conforme sua necessidade.
-5. Use **Editar** para corrigir um nome e **Excluir** para retirar uma opção desse cadastro.
+2. Digite um local, por exemplo **Puerto Natales**, e clique em **Adicionar**. Ele é guardado imediatamente neste aparelho.
+3. Com internet e conexão configurada, o app tenta enviar a alteração à planilha. O status indica se ainda há alterações pendentes.
+4. Em **Categorias**, adicione os nomes que pretende usar, como **Hospedagem**, **Transporte** e **Alimentação**.
+5. Use **Sincronizar cadastros** em qualquer uma dessas abas para enviar as alterações pendentes e consultar as duas listas compartilhadas. Nos outros aparelhos, use o mesmo botão para receber os cadastros.
+6. Use **Editar** ou **Excluir** para alterar uma opção. A mudança é guardada offline e enviada com identificação própria, sem alterar automaticamente despesas antigas.
 
-Essas listas ficam neste aparelho e funcionam offline. Para transferi-las a outro aparelho, exporte e importe um backup. Renomear ou excluir uma opção não altera automaticamente despesas já lançadas. Um nome antigo pode aparecer como **registro existente** ao editar a despesa correspondente. O cadastro aceita até 200 opções de até 120 caracteres por lista.
+As listas compartilhadas ficam na aba **Cad_Locais-Categoria**, com **Locais na coluna A** e **Categorias na D**, a partir da linha 2. Os títulos da linha 1 são mantidos. Não é necessário cadastrar as mesmas opções em cada aparelho.
+
+Uma cópia local permite cadastrar e escolher opções sem internet. Cadastros locais da versão anterior são preparados para envio automaticamente. Alterações aguardando confirmação não são apagadas por uma consulta. A planilha também pode ser editada manualmente nessas colunas; use somente nomes, sem fórmulas nem duplicações. O app lê até 200 nomes por lista, de até 120 caracteres cada.
+
+Se outro aparelho alterar o mesmo nome antes da sua correção, o app pode manter a alteração pendente e mostrar o conflito para conferência, sem sobrescrever silenciosamente o cadastro compartilhado. Os nomes já gravados em despesas não são reescritos ao renomear a opção; uma opção antiga pode aparecer como **registro existente** na edição daquela despesa.
 
 ## 4. Registrar uma despesa
 
@@ -50,8 +55,8 @@ O cartão mostra a origem do cadastro, por exemplo **Windows · TPA-8F32C1A9**. 
 
 ## 5. Sincronizar e consultar
 
-- **Sincronizar agora** envia as pendências deste aparelho à planilha. Só há confirmação de sucesso quando o receptor responde.
-- **Conferir lançamentos → Atualizar da planilha** consulta os registros do grupo e mantém uma cópia offline. Essa consulta preserva correções locais ainda pendentes.
+- **Sincronizar agora** envia as pendências de despesas e cadastros deste aparelho à planilha. Só há confirmação de sucesso quando o receptor responde.
+- **Conferir lançamentos → Atualizar da planilha** consulta os registros do grupo e mantém uma cópia offline. Essa consulta preserva correções locais ainda pendentes e também atualiza a cópia dos cadastros compartilhados quando o receptor está atualizado.
 - Cadastre uma despesa em um aparelho. Nos demais, consulte a planilha; não crie manualmente a mesma despesa em cada aparelho.
 - O contador inclui exclusões que ainda aguardam envio. Um lançamento que bloqueia a fila pode estar em **Mostrar → Excluídos**.
 
@@ -79,7 +84,7 @@ O ícone de atualização solicita a cotação atual como estimativa e pede conf
 
 1. Abra **Configurações → Geral → Backup do aparelho**.
 2. Clique em **Exportar backup** e guarde o arquivo JSON fora deste aparelho.
-3. O arquivo inclui as despesas locais, suas origens e os cadastros de Locais e Categorias. Nome, chave e URL da conexão não são incluídos.
+3. O arquivo inclui as despesas locais, suas origens e os cadastros de Locais e Categorias e sua fila de alterações ainda pendentes. Nome, chave e URL da conexão não são incluídos.
 4. No outro aparelho, informe seu perfil e configure a conexão.
 5. Use **Importar backup** e escolha o JSON. IDs são preservados para evitar duplicação; os cadastros são combinados sem duplicar nomes iguais.
 
@@ -90,7 +95,7 @@ Importações conflitantes são recusadas para preservar o que já existe. O bac
 1. Abra **Configurações → Geral → Reiniciar despesas**.
 2. Clique em **Reiniciar neste aparelho** e leia a confirmação.
 3. Ao confirmar, o app arquiva uma cópia dos lançamentos locais e limpa a fila, o histórico consultado e o rascunho deste aparelho.
-4. Nome, conexão, origem da instalação e cadastros de Locais e Categorias são mantidos.
+4. Nome, conexão, origem da instalação e cadastros de Locais e Categorias, inclusive sua fila de alterações, são mantidos.
 5. Use **Backup anterior ao reinício** para exportar a última cópia arquivada quando houver registros.
 
 **A planilha não é apagada por esse botão.** Ao consultar a planilha novamente, seus registros podem reaparecer. Para zerar o grupo inteiro, planeje uma limpeza separada com backup e todos os aparelhos fechados. Não importe um backup antigo se deseja continuar com o controle vazio.
@@ -114,7 +119,7 @@ Antes de pedir ajuda, anote a versão exibida no rodapé, o aparelho/perfil e a 
 
 ## 11. Atualização única do Apps Script — responsável
 
-Esta etapa permite gravar **Local na coluna B** e **Categoria na coluna D**. Não precisa ser repetida em cada aparelho.
+Esta etapa permite gravar **Local na coluna B** e **Categoria na coluna D** das despesas e sincronizar as listas compartilhadas na aba **Cad_Locais-Categoria** (protocolo 6). Não precisa ser repetida em cada aparelho.
 
 1. Exporte um backup no aplicativo. A atualização não deve apagar os registros existentes.
 2. Baixe [Codigo.gs.txt](./Codigo.gs.txt).
@@ -123,7 +128,10 @@ Esta etapa permite gravar **Local na coluna B** e **Categoria na coluna D**. Nã
 5. Preserve o serviço avançado **Sheets v4**, o ID da planilha e as propriedades existentes. **APP_ORIGIN** deve ser `https://trilhandoporai.com`, sem caminho e sem barra final. Mantenha a mesma **SYNC_KEY**.
 6. Execute **verificarIntegracao** e confira a mensagem **Integração OK: Despesas 2027**. Essa função apenas lê a estrutura. Não execute doPost manualmente.
 7. Use **Implantar → Gerenciar implantações → lápis → Nova versão → Implantar**, na implantação atual, mantendo a URL **/exec**. Preserve a execução como proprietário e o acesso público que já estavam configurados.
-8. Atualize o app, confira **versão 24** e use **Configurações → Geral → Testar conexão**.
-9. Cadastre uma despesa, sincronize e confira Local e Categoria nas colunas B e D. Depois consulte em outro aparelho para confirmar a leitura.
+8. Atualize o app, confira **versão 25** e use **Configurações → Geral → Testar conexão**.
+9. Cadastre um Local ou Categoria e confirme seu nome em A ou D da aba Cad_Locais-Categoria. Consulte os cadastros em outro aparelho. Depois cadastre uma despesa e confira Local e Categoria nas colunas B e D de Despesas 2027.
 
-O receptor novo também aceita clientes antigos sem apagar Local/Categoria ausentes no pedido. O app guarda despesas offline; quando detecta o receptor antigo, mantém o envio pendente em vez de confirmar um envio que perderia os novos campos. A atualização do código na conta Google e o teste de envio real ainda devem ser concluídos pelo responsável.
+A aba Cad_Locais-Categoria deve manter A1 = Cadastro de Locais e D1 = Cadastro de Categorias. Não remova as notas de sincronização desses títulos: elas permitem confirmar reenvios sem duplicar alterações. O código utiliza a aba existente, sem criar outra.
+
+O receptor novo também aceita clientes antigos sem apagar Local/Categoria ausentes no pedido. O app guarda despesas offline; quando detecta o receptor antigo, mantém o envio pendente em vez de confirmar um envio que perderia os novos campos. A atualização do código na conta Google e os testes reais de despesas e cadastros ainda devem ser concluídos pelo responsável.
+

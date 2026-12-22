@@ -63,11 +63,12 @@ export function validateConnection(p){
 export function payloadKey(p){return JSON.stringify({...validateExpense(p),...mutationFields(p)})}
 export async function importExpenses(items,catalogs){
  const clean=items.map(item=>({...validateExpense(item),...mutationFields(item),...conversionCache(item),createdAt:Number.isFinite(item.createdAt)?item.createdAt:Date.now(),status:'pending',lastError:'',...localDiscardFields(item)}));
- const incoming=catalogs?{locations:validateCatalog(catalogs.locations||[]),categories:validateCatalog(catalogs.categories||[])}:null;
+ const incoming=catalogs?{locations:validateCatalog(catalogs.locations||[]),categories:validateCatalog(catalogs.categories||[]),sync:catalogs.sync?validateCatalogSync(catalogs.sync):null}:null;
  const db=await openDB();return new Promise((resolve,reject)=>{
   const tx=db.transaction(['expenses','settings'],'readwrite'),store=tx.objectStore('expenses'),settings=tx.objectStore('settings');
   tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error||new Error('Backup conflitante ou inválido. Nenhum dado foi alterado.'));tx.onerror=()=>{};
   for(const item of clean){const req=store.get(item.token);req.onsuccess=()=>{const old=req.result;if(old&&payloadKey(old)!==payloadKey(item)){tx.abort();return}if(!old)store.add(item)}}
+  if(incoming?.sync){const req=settings.get('catalogSync');req.onsuccess=()=>{try{const current=validateCatalogSync(req.result||{}),known=new Set(current.pending.map(op=>op.id));current.pending.push(...incoming.sync.pending.filter(op=>!known.has(op.id)));settings.put(validateCatalogSync(current),'catalogSync')}catch{tx.abort()}}}
   if(incoming)for(const kind of ['locations','categories']){const req=settings.get(catalogKey(kind));req.onsuccess=()=>{try{const old=validateCatalog(req.result||[]),known=new Set(old.map(x=>x.toLocaleLowerCase('pt-BR'))),merged=old.concat(incoming[kind].filter(x=>!known.has(x.toLocaleLowerCase('pt-BR'))));settings.put(validateCatalog(merged),catalogKey(kind))}catch{tx.abort()}}}
  });
 }
@@ -160,12 +161,68 @@ export function validateCatalog(items){
 export function catalogKey(kind){if(!['locations','categories'].includes(kind))throw new Error('Cadastro inválido.');return 'catalog:'+kind}
 export async function readCatalog(kind){return validateCatalog(await readSetting(catalogKey(kind))||[])}
 export async function writeCatalog(kind,items){return writeSetting(catalogKey(kind),validateCatalog(items))}
-export async function exportCatalogs(){return {locations:await readCatalog('locations'),categories:await readCatalog('categories')}}
+export async function exportCatalogs(){return {locations:await readCatalog('locations'),categories:await readCatalog('categories'),sync:await prepareCatalogSync()}}
 
 export async function resetDeviceExpenses(){
  const db=await openDB();return new Promise((resolve,reject)=>{
   const tx=db.transaction(['expenses','settings'],'readwrite'),expenses=tx.objectStore('expenses'),settings=tx.objectStore('settings');let count=0;
   tx.oncomplete=()=>resolve(count);tx.onabort=()=>reject(tx.error||new Error('Não foi possível reiniciar. Dados preservados.'));tx.onerror=()=>{};
-  const req=expenses.getAll();req.onsuccess=()=>{const rows=req.result||[];count=rows.length;const catalogs={};let waiting=2;for(const kind of ['locations','categories']){const lookup=settings.get(catalogKey(kind));lookup.onsuccess=()=>{try{catalogs[kind]=validateCatalog(lookup.result||[]);if(--waiting)return;const archive={type:'patagonia-2027-backup',version:1,exportedAt:new Date().toISOString(),expenses:rows,catalogs};settings.put(archive,'lastManualResetBackup');settings.put(archive,'manualResetArchive:'+Date.now()+':'+crypto.randomUUID());expenses.clear();for(const key of ['sheetReadOnly','sheetFetchedAt','draft'])settings.delete(key)}catch{tx.abort()}}}};
+  const req=expenses.getAll();req.onsuccess=()=>{const rows=req.result||[];count=rows.length;const catalogs={};let waiting=3;for(const kind of ['locations','categories','sync']){const lookup=settings.get(kind==='sync'?'catalogSync':catalogKey(kind));lookup.onsuccess=()=>{try{catalogs[kind]=kind==='sync'?validateCatalogSync(lookup.result||{}):validateCatalog(lookup.result||[]);if(--waiting)return;const archive={type:'patagonia-2027-backup',version:1,exportedAt:new Date().toISOString(),expenses:rows,catalogs};settings.put(archive,'lastManualResetBackup');settings.put(archive,'manualResetArchive:'+Date.now()+':'+crypto.randomUUID());expenses.clear();for(const key of ['sheetReadOnly','sheetFetchedAt','draft'])settings.delete(key)}catch{tx.abort()}}}};
  });
 }
+
+
+// Cadastros compartilhados: nomes no cache; alterações identificadas em fila durável.
+const CATALOG_SYNC_KEY='catalogSync';
+const catalogName=value=>validateCatalog([value])[0];
+export function validateCatalogSync(raw={}){
+ if(!raw||typeof raw!=='object'||!Array.isArray(raw.pending??[]))throw new Error('Fila de cadastros inválida.');
+ const seen=new Set(),pending=(raw.pending||[]).map(op=>{
+  if(!op||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(op.id)||seen.has(op.id)||!['locations','categories'].includes(op.kind)||!['add','rename','delete'].includes(op.action))throw new Error('Alteração de cadastro inválida.');
+  seen.add(op.id);if(!Number.isFinite(op.issuedAt)||op.issuedAt<=0)throw new Error('Data da alteração de cadastro inválida.');const clean={id:op.id,issuedAt:op.issuedAt,kind:op.kind,action:op.action,name:catalogName(op.name)};if(op.action==='rename')clean.newName=catalogName(op.newName);return clean;
+ });
+ if(pending.length>1000)throw new Error('Há muitas alterações de cadastro pendentes. Sincronize antes de continuar.');
+ return {pending,remote:{locations:validateCatalog(raw.remote?.locations||[]),categories:validateCatalog(raw.remote?.categories||[])},serverStamp:Number.isFinite(raw.serverStamp)?raw.serverStamp:0,fetchedAt:Number.isFinite(raw.fetchedAt)?raw.fetchedAt:0,lastError:String(raw.lastError||'').slice(0,800)};
+}
+export async function readCatalogSync(){return validateCatalogSync(await readSetting(CATALOG_SYNC_KEY)||{})}
+export function overlayCatalogs(remote,pending){
+ const result={locations:[...remote.locations],categories:[...remote.categories]},same=(a,b)=>a.toLocaleLowerCase('pt-BR')===b.toLocaleLowerCase('pt-BR');
+ for(const op of pending){const values=result[op.kind],index=values.findIndex(x=>same(x,op.name));if(op.action==='delete'){if(index>=0)values.splice(index,1)}else if(op.action==='rename'){if(index>=0)values.splice(index,1);if(!values.some(x=>same(x,op.newName)))values.push(op.newName)}else if(index<0)values.push(op.name)}
+ for(const kind of ['locations','categories'])result[kind]=validateCatalog(result[kind]);return result;
+}
+async function catalogTransaction(run){
+ const db=await openDB();return new Promise((resolve,reject)=>{
+  const tx=db.transaction('settings','readwrite'),store=tx.objectStore('settings'),data={};let waiting=3,result;
+  tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(tx.error||new Error('Não foi possível guardar os cadastros. Nenhuma alteração foi aplicada.'));tx.onerror=()=>{};
+  for(const key of [CATALOG_SYNC_KEY,'catalog:locations','catalog:categories']){const req=store.get(key);req.onsuccess=()=>{data[key]=req.result;if(--waiting)return;try{const state=validateCatalogSync(data[CATALOG_SYNC_KEY]||{}),local={locations:validateCatalog(data['catalog:locations']||[]),categories:validateCatalog(data['catalog:categories']||[])};result=run({store,state,local});}catch(error){tx.abort();reject(error)}}}
+ });
+}
+function seedCatalogChanges(state,local){
+ for(const kind of ['locations','categories'])for(const name of local[kind]){
+  const key=name.toLocaleLowerCase('pt-BR');
+  if(!state.remote[kind].some(x=>x.toLocaleLowerCase('pt-BR')===key)&&!state.pending.some(op=>op.kind===kind&&(op.action==='add'&&op.name.toLocaleLowerCase('pt-BR')===key||op.action==='rename'&&op.newName.toLocaleLowerCase('pt-BR')===key)))state.pending.push({id:crypto.randomUUID(),issuedAt:Date.now(),kind,action:'add',name});
+ }
+ return validateCatalogSync(state);
+}
+export function prepareCatalogSync(){return catalogTransaction(({store,state,local})=>{state=seedCatalogChanges(state,local);store.put(state,CATALOG_SYNC_KEY);return state})}
+export function changeCatalog(kind,action,name,newName){
+ catalogKey(kind);name=catalogName(name);if(action==='rename')newName=catalogName(newName);if(!['add','rename','delete'].includes(action))throw new Error('Ação inválida.');
+ return catalogTransaction(({store,state,local})=>{
+  state=seedCatalogChanges(state,local);const values=[...local[kind]],index=values.indexOf(name);
+  if(action==='add'){values.push(name)}else {if(index<0)throw new Error('O cadastro mudou em outra janela. Atualize e tente novamente.');if(action==='delete')values.splice(index,1);else values[index]=newName}
+  const next=validateCatalog(values);if(action==='rename'&&name===newName)return;
+  state.pending.push({id:crypto.randomUUID(),issuedAt:Date.now(),kind,action,name,...(action==='rename'?{newName}:{})});state.lastError='';validateCatalogSync(state);
+  store.put(next,catalogKey(kind));store.put(state,CATALOG_SYNC_KEY);
+ });
+}
+export function mergeCatalogs(remote,acknowledgedId,stamp){
+ if(!Number.isFinite(stamp)||stamp<=0)throw new Error('Resposta de cadastros sem referência de atualização válida.');
+ const clean={locations:validateCatalog(remote.locations),categories:validateCatalog(remote.categories)};
+ return catalogTransaction(({store,state,local})=>{
+  state=seedCatalogChanges(state,local);
+  if(acknowledgedId)state.pending=state.pending.filter(op=>op.id!==acknowledgedId);
+  if(stamp>=state.serverStamp){state.remote=clean;state.serverStamp=stamp}state.fetchedAt=Date.now();state.lastError='';
+  const values=overlayCatalogs(state.remote,state.pending);for(const kind of ['locations','categories'])store.put(values[kind],catalogKey(kind));store.put(state,CATALOG_SYNC_KEY);return state;
+ });
+}
+export function catalogFailure(error){return catalogTransaction(({store,state})=>{state.lastError=String(error.message||error).slice(0,800);store.put(state,CATALOG_SYNC_KEY)})}

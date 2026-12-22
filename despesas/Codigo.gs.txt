@@ -17,7 +17,7 @@ function doPost(e) {
     if (typeof p.payload!=='string' || p.payload.length>12000) throw new Error('Lançamento inválido.');
     const data=JSON.parse(p.payload);token=String(data.token || '').toLowerCase();
     if (!key || key.length<32 || key.length>200 || p.apiKey!==key) throw new Error('Chave de sincronização inválida. Confira a conexão do aplicativo.');
-    const result=data.operation==='capabilities'?{protocol:5}:data.operation==='list'?listarDespesas_():salvarDespesa_(data);
+    const result=data.operation==='capabilities'?{protocol:6}:data.operation==='list'?listarDespesas_():data.operation==='catalogs'?listarCadastros_():data.operation==='catalog_change'?alterarCadastro_(data.change):salvarDespesa_(data);
     reply={type:'PATAGONIA_SYNC',nonce:p.nonce,token,ok:true,result};
   } catch(error) {
     reply={type:'PATAGONIA_SYNC',nonce:p.nonce,token,ok:false,error:String(error.message || error).slice(0,800)};
@@ -82,7 +82,7 @@ function salvarDespesa_(p) {
     let meta={revision:0};if(split>=0){try{meta=JSON.parse(note.slice(split+marker.length))}catch{throw new Error('Metadados inválidos. Revise a nota da célula ID.')}}
     if(p.conversionRequest!==undefined&&!['','current'].includes(p.conversionRequest))throw new Error('Pedido de conversão inválido.');
     const requestDigest=hash_(JSON.stringify({...v,revision,deleted:p.deleted===true,conversionRequest:p.conversionRequest||''}));
-    if(found>=0&&revision===meta.revision){const legacyDigest=!p.conversionRequest?hash_(JSON.stringify({...v,revision,deleted:p.deleted===true})):null;if(revision>0&&meta.requestDigest!==requestDigest&&meta.requestDigest!==legacyDigest)throw new Error('Conflito de revisão: outra correção já foi salva. Confira a planilha antes de reenviar.');return {id:v.id,row,duplicate:true,protocol:5,revision,fingerprint:fingerprint_(values[index]),conversion:conversionInfo_(values[index],meta),conversionError:meta.fxError||''}}
+    if(found>=0&&revision===meta.revision){const legacyDigest=!p.conversionRequest?hash_(JSON.stringify({...v,revision,deleted:p.deleted===true})):null;if(revision>0&&meta.requestDigest!==requestDigest&&meta.requestDigest!==legacyDigest)throw new Error('Conflito de revisão: outra correção já foi salva. Confira a planilha antes de reenviar.');return {id:v.id,row,duplicate:true,protocol:6,revision,fingerprint:fingerprint_(values[index]),conversion:conversionInfo_(values[index],meta),conversionError:meta.fxError||''}}
     if(found>=0&&(revision<meta.revision||base!==meta.revision))throw new Error('Este lançamento possui uma revisão mais recente na planilha. Confira antes de reenviar.');
     if(found<0&&(base>0||p.sourceId!==undefined))throw new Error('Lançamento original não encontrado. Confira a planilha.');
     if(formulas[index].slice(17,22).some(f=>!f))throw new Error('Esta linha está sem fórmulas de rateio. Restaure R:V antes de salvar.');
@@ -124,7 +124,7 @@ function salvarDespesa_(p) {
     if(found>=0){requests.shift();for(const c of [...(v.location!==undefined?[1]:[]),...(v.category!==undefined?[3]:[]),2,4,6,7,...(keepConversionCells?[]:[8,9]),...(deleted||meta.deleted?[5,10]:[])])requests.push({updateCells:{range:{sheetId:CONFIG.sheetId,startRowIndex:row-1,endRowIndex:row,startColumnIndex:c,endColumnIndex:c+1},rows:[{values:[cell(inputs[c])]}],fields:'userEnteredValue'}})}
     Sheets.Spreadsheets.batchUpdate({requests},CONFIG.id);
     const saved=inputs.concat(values[index].slice(17,22),[(deleted?'[CANCELADO NO APP]\n':'')+v.notes]);
-    return {id:v.id,row,duplicate:false,protocol:5,revision,fingerprint:fingerprint_(saved),conversion:conversionInfo_(saved,{fx}),conversionError:fxError};
+    return {id:v.id,row,duplicate:false,protocol:6,revision,fingerprint:fingerprint_(saved),conversion:conversionInfo_(saved,{fx}),conversionError:fxError};
   } finally {lock.releaseLock();}
 }
 
@@ -151,7 +151,7 @@ function listarDespesas_(){
   const amount=meta.deleted&&meta.beforeDelete&&meta.beforeDelete.amount?meta.beforeDelete.amount:row[7];
   expenses.push({sourceId,token:sheetToken_(sourceId),sourceFingerprint:fingerprint_(row),sheetRow:CONFIG.first+i,description:String(row[2]||''),location:String(row[1]||''),category:String(row[3]||''),currency:String(row[6]||''),amount:typeof amount==='number'?amount.toFixed(2).replace('.',','):String(amount||''),date:dateText_(row[4]),notes:text,...(author?{author}:{}),revision:meta.revision||0,baseRevision:meta.revision||0,deleted:meta.deleted===true,conversionRequest:meta.lastConversionRequest||'',conversion:conversionInfo_(row,meta),conversionError:meta.fxError||''});
  }
- return {protocol:5,expenses};
+ return {protocol:6,expenses};
 }
 
 function conversionInfo_(row,meta){
@@ -190,3 +190,47 @@ function cotacao_(currency,expenseDate,mode){
 
 // Teste de autorização e conectividade, sem escrever despesas na planilha.
 function verificarCotacoes(){const today=Utilities.formatDate(new Date(),'America/Sao_Paulo','yyyy-MM-dd'),fx=cotacao_('USD',today,'current');console.log('Cotações OK: 1 USD = '+fx.rate+' BRL. Data da fonte: '+fx.date+'. Nenhuma despesa foi alterada.');}
+
+
+
+// Cadastros compartilhados: Local em A2:A e Categoria em D2:D. Cabeçalhos preservados.
+const CATALOG_CONFIG=Object.freeze({sheetId:1612216107,title:'Cad_Locais-Categoria',max:200});
+function catalogSheet_(){
+ const s=SpreadsheetApp.openById(CONFIG.id).getSheets().find(s=>s.getSheetId()===CATALOG_CONFIG.sheetId);
+ if(!s||s.getName()!==CATALOG_CONFIG.title)throw new Error('A aba Cad_Locais-Categoria não foi encontrada.');
+ if(s.getRange(1,1).getValue()!=='Cadastro de Locais'||s.getRange(1,4).getValue()!=='Cadastro de Categorias')throw new Error('Confira os títulos em A1 e D1 da aba de cadastros.');
+ return s;
+}
+function catalogName_(value){if(typeof value!=='string'||!value.trim()||value.length>120||/[\r\n\x00-\x1f]/.test(value))throw new Error('Informe um nome de cadastro de até 120 caracteres.');return value.trim()}
+function catalogColumn_(sheet,column){
+ const height=sheet.getMaxRows()-1;if(height<1)throw new Error('A aba de cadastros precisa de linhas abaixo dos títulos.');
+ const range=sheet.getRange(2,column,height,1),values=range.getValues(),formulas=range.getFormulas();
+ if(formulas.some(row=>row[0]))throw new Error('A lista de cadastros contém fórmulas. Use somente nomes antes de sincronizar.');
+ const seen=new Set(),names=[];for(const row of values){if(row[0]==='')continue;const name=catalogName_(row[0]),key=name.toLocaleLowerCase('pt-BR');if(seen.has(key))throw new Error('Há nomes repetidos na coluna de cadastros. Corrija a lista na planilha.');seen.add(key);names.push(name)}
+ if(names.length>CATALOG_CONFIG.max)throw new Error('Cada cadastro aceita até 200 opções.');return {names,height};
+}
+function catalogSnapshot_(s){return {protocol:6,catalogs:{locations:catalogColumn_(s,1).names,categories:catalogColumn_(s,4).names},stamp:Date.now()}}
+function listarCadastros_(){const lock=LockService.getScriptLock();if(!lock.tryLock(30000))throw new Error('Outro cadastro está sendo salvo. Tente novamente.');try{return catalogSnapshot_(catalogSheet_())}finally{lock.releaseLock()}}
+function alterarCadastro_(op){
+ if(!op||!['locations','categories'].includes(op.kind)||!['add','rename','delete'].includes(op.action)||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(op.id)||!Number.isFinite(op.issuedAt)||op.issuedAt<=0)throw new Error('Alteração de cadastro inválida.');
+ const name=catalogName_(op.name),newName=op.action==='rename'?catalogName_(op.newName):'',lock=LockService.getScriptLock();
+ if(!lock.tryLock(30000))throw new Error('Outro cadastro está sendo salvo. Tente novamente.');
+ try{
+  const s=catalogSheet_(),column=op.kind==='locations'?1:4,header=s.getRange(1,column),note=header.getNote()||'',marker='PATAGONIA_CATALOG_V1:',split=note.lastIndexOf(marker);let meta={receipts:[],evictedThrough:0};
+  if(split>=0){try{meta=JSON.parse(note.slice(split+marker.length))}catch{throw new Error('Nota de sincronização do cadastro inválida.')}}
+  if(!Array.isArray(meta.receipts)||meta.receipts.length>250)throw new Error('Nota de sincronização do cadastro inválida.');
+  const digest=hash_(JSON.stringify({kind:op.kind,action:op.action,name,newName,issuedAt:op.issuedAt})),receipt=meta.receipts.find(r=>r.id===op.id);
+  if(receipt){if(receipt.digest!==digest)throw new Error('ID de alteração reutilizado com conteúdo diferente.');return {...catalogSnapshot_(s),operationId:op.id,duplicate:true}}
+  if(op.issuedAt<=(meta.evictedThrough||0))throw new Error('Esta alteração é antiga demais para confirmar com segurança. Exporte o backup e confira o cadastro antes de continuar.');
+  const data=catalogColumn_(s,column),values=[...data.names],key=x=>x.toLocaleLowerCase('pt-BR'),index=values.findIndex(x=>key(x)===key(name));
+  if(op.action==='add'){if(index<0)values.push(name)}
+  else if(op.action==='delete'){if(index>=0)values.splice(index,1)}
+  else {const target=values.findIndex(x=>key(x)===key(newName));if(index<0){if(target<0)throw new Error('O nome original foi alterado ou removido na planilha. Sua correção local foi mantida.')}else {if(target>=0&&target!==index)throw new Error('Já existe outro cadastro com esse nome.');values[index]=newName}}
+  if(values.length>CATALOG_CONFIG.max||values.length>data.height)throw new Error('A lista de cadastros está cheia.');
+  meta.receipts.push({id:op.id,digest,issuedAt:op.issuedAt});while(meta.receipts.length>250){const removed=meta.receipts.shift();meta.evictedThrough=Math.max(meta.evictedThrough||0,removed.issuedAt||0)}
+  const nextNote=(split>=0?note.slice(0,split):note+(note?'\n':''))+marker+JSON.stringify(meta);
+  const requests=[{updateCells:{range:{sheetId:CATALOG_CONFIG.sheetId,startRowIndex:1,endRowIndex:1+data.height,startColumnIndex:column-1,endColumnIndex:column},rows:Array.from({length:data.height},(_,i)=>({values:[i<values.length?{userEnteredValue:{stringValue:values[i]}}:{}]})),fields:'userEnteredValue'}},{updateCells:{range:{sheetId:CATALOG_CONFIG.sheetId,startRowIndex:0,endRowIndex:1,startColumnIndex:column-1,endColumnIndex:column},rows:[{values:[{note:nextNote}]}],fields:'note'}}];
+  Sheets.Spreadsheets.batchUpdate({requests},CONFIG.id);
+  return {...catalogSnapshot_(s),operationId:op.id,duplicate:false};
+ }finally{lock.releaseLock()}
+}
