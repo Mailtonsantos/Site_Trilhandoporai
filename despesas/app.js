@@ -115,7 +115,7 @@ async function init(){
   await preferences.populate();
   const draft=await readSetting('draft');if(draft){for(const id of fields)if(typeof draft[id]==='string'){const el=$(id);if(el.tagName==='SELECT'&&draft[id]&&![...el.options].some(o=>o.value===draft[id]))el.add(new Option(draft[id],draft[id]));el.value=draft[id]};const currency=form.querySelector(`[name="currency"][value="${['ARS','CLP','BRL','USD'].includes(draft.currency)?draft.currency:'BRL'}"]`);currency.checked=true}
   await render();void synchronize();
- }catch(error){formBusy(true);$('identityGate').hidden=false;$('identitySave').disabled=true;message('identityNotice','O armazenamento deste navegador está indisponível. Não é seguro lançar despesas aqui. Use o navegador normal e confira o espaço livre. '+error.message,true)}
+ }catch(error){formBusy(true);$('identityGate').hidden=false;$('identitySave').disabled=true;message('identityNotice','O armazenamento deste navegador está indisponível. Não é seguro lançar despesas aqui. Use o navegador normal e confira o espaço livre. '+error.message,true);void preferences.open('general')}
  void prepareOffline();
 }
 void init();

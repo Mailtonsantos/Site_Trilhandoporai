@@ -1,4 +1,4 @@
-const CACHE='patagonia-despesas-v24';
+const CACHE='patagonia-despesas-v24r1';
 const FILES=['./','./styles.css','./app.js','./storage.js','./sync.js','./review.js','./totals.js','./settings.js','./guia.html','./guia.md','./manifest.webmanifest','./icon.svg'];
 // A hospedagem redireciona index.html para /. Respostas reconstruídas não
 // carregam o indicador de redirect, que invalida navegações no Chrome.

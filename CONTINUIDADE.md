@@ -146,3 +146,7 @@ Novo frontend com Local/Categoria em cadastro e edição. Configurações: Locai
 Guia: https://trilhandoporai.com/despesas/guia.html (também offline; pode imprimir/salvar PDF). Receptor completo: https://trilhandoporai.com/despesas/Codigo.gs.txt. Protocolo 5 preenche e consulta B Local / D Categoria, preservando R:V e campos omitidos por clientes antigos. O responsável ainda precisa instalar esse código no Apps Script existente e publicar Nova versão mantendo /exec e propriedades. App bloqueia envio dos novos campos ao protocolo anterior e preserva pendência. Após instalação, testar com uma despesa real autorizada e conferir B/D; nenhuma gravação real feita nesta etapa.
 
 Testes de lógica/integração simulada, sintaxe e marcação passaram; conferência visual não disponível. Publicação frontend via main → Cloudflare. Não recriar serviços nem limpar registros existentes.
+
+### Conferência da publicação v24 — 22/12/2026
+
+Commit funcional 08919244f0139213781f6cf9dac572e53db0e8a1 confirmado no Cloudflare Pages como completed/success. Domínio retornou formulário com Local/Categoria, janela settingsDialog e rodapé v24; guia e receptor publicados. Ajustado também o caminho de falha de armazenamento para abrir Configurações → Geral e mostrar a mensagem, agora que o formulário de identificação está no modal. Cache v24r1 recebe esse ajuste. Não houve login ou alteração na implantação Google: atualização do Código.gs/protocolo 5 e teste real das colunas B/D continuam pendentes na conta do responsável.
