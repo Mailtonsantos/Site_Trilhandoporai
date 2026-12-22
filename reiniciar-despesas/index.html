@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Reiniciar despesas · Trilhando por Aí</title><link rel="stylesheet" href="../despesas/styles.css"></head><body><main><header><h1>Reiniciar despesas</h1><p>Preparação para o novo cadastro autorizado em 22/12/2026.</p></header><section><p>Use esta página em cada perfil do navegador e no celular antes de abrir o aplicativo antigo. Ela arquiva os registros anteriores deste aparelho, limpa a fila e preserva seu nome e a conexão.</p><p>Esta página não envia despesas nem altera a planilha.</p><button id="reset" type="button">Preparar este aparelho para o novo cadastro</button><p id="notice" role="status" aria-live="polite"></p><button id="backup" type="button" class="secondary" hidden>Exportar backup anterior</button><p><a id="openApp" href="../despesas/" hidden>Abrir aplicativo de despesas</a></p></section></main>
+<script type="module">
+import {resetExpensesOnce,readSetting} from '../despesas/storage.js?reinicio=20261222';
+const reset=document.getElementById('reset'),notice=document.getElementById('notice'),backupButton=document.getElementById('backup'),openApp=document.getElementById('openApp');
+reset.onclick=async()=>{
+ reset.disabled=true;
+ try{
+  const run=()=>resetExpensesOnce();
+  const result=navigator.locks?await navigator.locks.request('patagonia-sync',{ifAvailable:true},lock=>{if(!lock)throw new Error('Feche as outras abas do aplicativo neste perfil e tente novamente.');return run()}):await run();
+  notice.textContent=result.didReset?'Pronto. '+result.count+' registro(s) antigo(s) arquivado(s). A fila deste aparelho está vazia.':'Este aparelho já foi preparado. Novos registros foram preservados.';
+  const backup=await readSetting('beforeResetBackup');backupButton.hidden=!backup?.expenses?.length;openApp.hidden=false;
+ }catch(error){notice.textContent='Não foi possível concluir: '+error.message;reset.disabled=false}
+};
+backupButton.onclick=async()=>{
+ try{const backup=await readSetting('beforeResetBackup');if(!backup)throw new Error('Backup não encontrado.');const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='patagonia-backup-antes-reinicio-2026-12-22.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+ catch(error){notice.textContent='Falha no backup: '+error.message}
+};
+</script></body></html>

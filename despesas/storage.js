@@ -51,7 +51,7 @@ export function validateExpense(p){
 // Compatível com o receptor Apps Script já fornecido: autoria vai em W,
 // sem acrescentar colunas ou preencher o campo de quem pagou.
 export function mutationFields(item){const revision=item.revision??0,baseRevision=item.baseRevision??0;if(!Number.isSafeInteger(revision)||revision<0||!Number.isSafeInteger(baseRevision)||baseRevision<0||baseRevision>revision)throw new Error('Revisão inválida.');if(item.sourceId!==undefined&&!/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(item.sourceId))throw new Error('ID de origem inválido.');if(item.sourceFingerprint!==undefined&&!/^[a-f0-9]{64}$/.test(item.sourceFingerprint))throw new Error('Conferência da origem inválida.');if(item.conversionRequest!==undefined&&!['','current'].includes(item.conversionRequest))throw new Error('Pedido de conversão inválido.');return {revision,baseRevision,deleted:item.deleted===true,conversionRequest:item.conversionRequest||'',...(item.sourceId?{sourceId:item.sourceId}:{}),...(item.sourceFingerprint?{sourceFingerprint:item.sourceFingerprint}:{})}}
-export function payloadForSync(item){if(item.discardedLocally)throw new Error('Registro descartado neste aparelho não pode ser enviado.');const p=validateExpense(item);return {...p,...mutationFields(item),notes:p.notes+(p.bookingStatus?(p.notes?'\n\n':'')+'Status da compra ou reserva: '+p.bookingStatus:'')+(p.author?(p.notes?'\n\n':'')+`Registrado por: ${p.author.name} <${p.author.email}> (identificação informada)`:'')}}
+export function payloadForSync(item){if(item.discardedLocally)throw new Error('Registro descartado neste aparelho não pode ser enviado.');const p=validateExpense(item);const parts=[p.notes,p.bookingStatus?'Status da compra ou reserva: '+p.bookingStatus:'',p.author?`Registrado por: ${p.author.name} <${p.author.email}> (identificação informada)`:''];return {...p,...mutationFields(item),notes:parts.filter(Boolean).join('\n\n')}}
 export function validateConnection(p){
  if(!p||!/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(p.endpoint))throw new Error('Informe o endereço /exec do Apps Script.');
  if(typeof p.apiKey!=='string'||p.apiKey.length<32||p.apiKey.length>200)throw new Error('A chave precisa ter entre 32 e 200 caracteres.');
@@ -93,6 +93,35 @@ export function discardMissingExpense(snapshot){
    const old=request.result;
    if(!canDiscardMissing(old)||payloadKey(old)!==payloadKey(snapshot)){store.transaction.abort();return}
    store.put({...old,discardedLocally:true,deleted:true,status:'discarded',discardedAt:Date.now(),updatedAt:Date.now()});
+  };
+ });
+}
+
+export const RESET_EPOCH='despesas-2026-12-22-reinicio-1';
+export async function resetExpensesOnce(){
+ const db=await openDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(['expenses','settings'],'readwrite'),expenses=tx.objectStore('expenses'),settings=tx.objectStore('settings');
+  let count=0,didReset=false;
+  tx.oncomplete=()=>resolve({didReset,count});
+  tx.onabort=()=>reject(tx.error||new Error('Não foi possível preparar o reinício. Nenhum lançamento foi removido.'));
+  tx.onerror=()=>{};
+  const epoch=settings.get('resetEpoch');
+  epoch.onsuccess=()=>{
+   if(epoch.result===RESET_EPOCH)return;
+   const all=expenses.getAll();
+   all.onsuccess=()=>{
+    const cached=settings.get('sheetReadOnly');
+    cached.onsuccess=()=>{
+     const rows=all.result||[];
+     count=rows.length;
+     settings.put({type:'patagonia-2027-backup',version:1,exportedAt:new Date().toISOString(),expenses:rows,sheetReadOnly:cached.result||[],resetEpoch:RESET_EPOCH},'beforeResetBackup');
+     expenses.clear();
+     for(const key of ['sheetReadOnly','sheetFetchedAt','draft'])settings.delete(key);
+     settings.put(RESET_EPOCH,'resetEpoch');
+     didReset=true;
+    };
+   };
   };
  });
 }

@@ -31,3 +31,5 @@ Ao mudar do endereço ChatGPT Sites, exportar e importar o backup no mesmo apare
 Na versão 19, use **Conectar à planilha → Testar conexão** para verificar receptor e leitura do histórico sem gravar despesas. O teste usa os campos preenchidos e não salva a conexão. Os erros de envio identificam o lançamento que interrompeu a fila. Consultas sem resposta não comprovam falha na gravação nem perda de dados.
 
 Na versão 20, um registro recusado pelo receptor por “Lançamento original não encontrado” oferece **Descartar pendência**. Use somente quando a exclusão da linha foi intencional. O descarte é local, mantém cópia em Excluídos/backup, não altera a planilha e libera a fila após a confirmação no cartão.
+
+Reinício autorizado em 22/12/2026 (v22): antes de reabrir uma cópia antiga, use https://trilhandoporai.com/reiniciar-despesas/ em cada perfil/celular. A preparação arquiva os dados anteriores e limpa a fila uma única vez, preservando perfil e conexão. A planilha mantém a aba Backup Despesas 22-12-2026. Não importe o backup antigo durante o teste do cadastro novo.

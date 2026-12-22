@@ -126,3 +126,11 @@ Conexão e consulta de 15 registros confirmadas pelo proprietário. Causa do blo
 ## 21/12/2026 — v21, filas por aparelho e exclusões
 
 Corrigido contador que escondia exclusões pendentes e podia exibir 0 pendentes com fila bloqueada. Agora conta exclusões, orienta localizar em Mostrar → Excluídos e exclui descartes locais. Testes simulados passaram. Outro pode ser descartado conforme autorização anterior; Teste 1 é outra pendência e não foi descartado automaticamente. Segundo perfil e celular mostraram mensagens antigas: atualizar app sem limpar armazenamento e conferir v21 no rodapé. Sincronizar envia a fila local; Atualizar da planilha consulta o grupo preservando edições locais. Conferir resultado remoto do commit para confirmar publicação.
+
+## 22/12/2026 — Controle zerado para novo cadastro (v22)
+
+Reinício autorizado pelo proprietário, após confirmar apps fechados. 14 registros de Despesas 2027 preservados na aba Backup Despesas 22-12-2026 (7302722). Entradas A4:Q202 e W4:W202 e suas notas foram limpas; conferidos backup, cabeçalhos, fórmulas R:V e validações. Nenhuma outra aba foi limpa.
+
+Abrir https://trilhandoporai.com/reiniciar-despesas/ em cada perfil e no celular antes de reabrir o app antigo, clicar Preparar este aparelho para o novo cadastro. Essa página não sincroniza e não é controlada pelo service worker de /despesas/. Usa o mesmo IndexedDB do domínio. O epoch despesas-2026-12-22-reinicio-1 cria backup local e limpa fila/histórico/rascunho atomicamente uma única vez; mantém perfil/conexão. App v22 também executa o preparo antes de sincronizar. Backup anterior exportável. Não reimportar antigos durante o teste. Novo cadastro deve ser feito primeiro em um aparelho, depois sincronizado e consultado nos demais; não repetir a mesma despesa manualmente em todos.
+
+Falha anterior de conexão/leitura foi superada (15 registros consultados pelo proprietário em 21/12); pendências de IDs removidos motivaram o reinício. Corrigida também concatenação de status/autoria quando notes vazio. Testes simulados passaram; planilha zerada e verificada; ainda pendentes preparo dos aparelhos, primeiro cadastro novo e confirmação real do envio.

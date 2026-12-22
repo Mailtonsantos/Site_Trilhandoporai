@@ -1,6 +1,6 @@
 import {renderTotals} from './totals.js';
 import {setupReview} from './review.js';
-import {addExpense,allExpenses,writeSetting,readSetting,validateExpense,validateConnection,importExpenses,validateProfile} from './storage.js';
+import {resetExpensesOnce,addExpense,allExpenses,writeSetting,readSetting,validateExpense,validateConnection,importExpenses,validateProfile} from './storage.js';
 import {syncQueue,diagnoseConnection,queueSummary} from './sync.js';
 const $=id=>document.getElementById(id),form=$('expenseForm'),fields=['description','amount','date','notes','bookingStatus'];let diagnosing=false,syncing=false,saving=false,draftTimer,draftWrites=Promise.resolve(),available=false,swReady=false;
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -79,6 +79,14 @@ setInterval(()=>{if(!document.hidden&&navigator.onLine)void synchronize()},60000
 $('settingsForm').addEventListener('submit',async e=>{
  e.preventDefault();try{const config=validateConnection({endpoint:$('endpoint').value.trim(),apiKey:$('apiKey').value.trim()});await writeSetting('connection',config);message('syncNotice','Conexão guardada neste celular.');$('settings').open=false;void synchronize()}catch(error){message('syncNotice',error.message,true)}
 });
+$('exportBeforeReset').addEventListener('click',async()=>{
+ try{
+  const backup=await readSetting('beforeResetBackup');if(!backup)throw new Error('Nenhum backup anterior encontrado neste aparelho.');
+  const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'})),link=document.createElement('a');
+  link.href=url;link.download='patagonia-backup-antes-reinicio-2026-12-22.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  message('syncNotice','Backup anterior exportado. Guarde para consulta; importar esse arquivo recolocará os registros antigos no controle.');
+ }catch(error){message('syncNotice','Falha ao exportar backup anterior: '+error.message,true)}
+});
 $('export').addEventListener('click',async()=>{
  try{const backup={type:'patagonia-2027-backup',version:1,exportedAt:new Date().toISOString(),expenses:await allExpenses()};const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download=`patagonia-backup-${today()}.json`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);message('syncNotice','Backup gerado. Confira o arquivo em Downloads ou Arquivos e guarde uma cópia fora deste aparelho.')}catch(error){message('syncNotice','Falha ao exportar: '+error.message,true)}
 });
@@ -96,6 +104,9 @@ async function prepareOffline(){
 async function init(){
  connection();$('date').value=today();
  try{
+  const reset=await resetExpensesOnce();
+  const oldBackup=await readSetting('beforeResetBackup');$('exportBeforeReset').hidden=!oldBackup?.expenses?.length;
+  if(reset.didReset)message('resetNotice','Controle reiniciado neste aparelho. Os registros anteriores foram arquivados em Backup anterior ao reinício. Nome e conexão foram mantidos.');
   await allExpenses();available=true;
   try{profile=validateProfile(await readSetting('profile'))}catch{profile=null}showIdentity();
   const config=await readSetting('connection');if(config){$('endpoint').value=config.endpoint;$('apiKey').value=config.apiKey}
